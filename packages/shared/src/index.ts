@@ -1,5 +1,7 @@
+export * from './appointments';
 export * from './audit';
 export * from './auth';
+export * from './chart';
 export * from './clinic';
 export * from './consents';
 export * from './errors';
@@ -7,6 +9,9 @@ export * from './files';
 export * from './medical-history';
 export * from './money';
 export * from './patients';
+export * from './procedures';
 export * from './roles';
 export * from './teeth';
+export * from './treatment-plans';
 export * from './users';
+export * from './visits';

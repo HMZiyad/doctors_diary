@@ -2,16 +2,17 @@
 
 import * as React from 'react';
 import { NoPermissionState, cn } from '@dental-crm/ui';
-import { Building2, Clock, FileText, Lock, Users } from 'lucide-react';
+import { Building2, Clock, FileText, ListChecks, Lock, Users } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { AuditLogTab } from '@/components/settings/audit-log-tab';
 import { ChairsHoursTab } from '@/components/settings/chairs-hours-tab';
 import { ClinicProfileTab } from '@/components/settings/clinic-profile-tab';
+import { ProceduresTab } from '@/components/settings/procedures-tab';
 import { SecurityTab } from '@/components/settings/security-tab';
 import { TeamTab } from '@/components/settings/team-tab';
 import { useAuth } from '@/lib/auth';
 
-type SettingsTabId = 'clinic' | 'schedule' | 'team' | 'security' | 'audit';
+type SettingsTabId = 'clinic' | 'schedule' | 'procedures' | 'team' | 'security' | 'audit';
 
 interface TabConfig {
   id: SettingsTabId;
@@ -25,12 +26,15 @@ function SettingsContent() {
   const { user, clinic, can, updateClinicState } = useAuth();
 
   const canManageClinic = can('clinic:manage');
+  const canManageProcedures =
+    can('procedures:manage') || can('chart:read') || can('treatment_plans:read');
   const canManageUsers = can('users:manage');
   const canReadAudit = can('audit:read');
 
   const tabs: TabConfig[] = [
     { id: 'clinic', label: 'Clinic Profile', icon: Building2, visible: canManageClinic },
     { id: 'schedule', label: 'Chairs & Hours', icon: Clock, visible: canManageClinic },
+    { id: 'procedures', label: 'Procedures', icon: ListChecks, visible: canManageProcedures },
     { id: 'team', label: 'Team & Roles', icon: Users, visible: canManageUsers },
     { id: 'security', label: 'Security & 2FA', icon: Lock, visible: true },
     { id: 'audit', label: 'Audit Log', icon: FileText, visible: canReadAudit },
@@ -112,6 +116,14 @@ function SettingsContent() {
           <ChairsHoursTab clinic={clinic} onUpdated={updateClinicState} />
         ) : (
           <NoPermissionState area="chairs and working hours" />
+        )
+      ) : null}
+
+      {activeTab === 'procedures' ? (
+        canManageProcedures ? (
+          <ProceduresTab currency={clinic.currency} canManage={can('procedures:manage')} />
+        ) : (
+          <NoPermissionState area="procedure catalog" />
         )
       ) : null}
 

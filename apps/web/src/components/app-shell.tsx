@@ -484,8 +484,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         description="Start a common task in one tap."
       >
         <div className="flex flex-col gap-2">
+          {can('appointments:write') ? (
+            <Button
+              className="justify-start"
+              onClick={() => {
+                setQuickActionsOpen(false);
+                router.push('/calendar?new=1');
+              }}
+            >
+              <Calendar className="h-4 w-4" aria-hidden="true" />
+              <span>New appointment</span>
+            </Button>
+          ) : null}
           {can('patients:write') ? (
             <Button
+              variant={can('appointments:write') ? 'secondary' : 'primary'}
               className="justify-start"
               onClick={() => {
                 setQuickActionsOpen(false);
@@ -495,11 +508,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <UserPlus className="h-4 w-4" aria-hidden="true" />
               <span>New patient</span>
             </Button>
-          ) : (
+          ) : null}
+          {!can('patients:write') && !can('appointments:write') ? (
             <p className="text-sm text-[var(--color-text-secondary)]">
               No quick creation shortcuts are available for your role yet.
             </p>
-          )}
+          ) : null}
         </div>
       </ResponsiveSheet>
 

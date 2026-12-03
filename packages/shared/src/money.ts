@@ -65,11 +65,7 @@ export function allocateInstallments(total: MinorUnits, count: number): MinorUni
   return Array.from({ length: count }, (_, idx) => (idx < remainder ? base + 1 : base));
 }
 
-export function formatMoney(
-  minorUnits: MinorUnits,
-  currency = 'USD',
-  locale = 'en-US',
-): string {
+export function formatMoney(minorUnits: MinorUnits, currency = 'USD', locale = 'en-US'): string {
   assertMinorUnits(minorUnits);
   const decimals = getCurrencyDecimals(currency);
   const divisor = 10 ** decimals;
@@ -79,4 +75,37 @@ export function formatMoney(
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals,
   }).format(minorUnits / divisor);
+}
+
+/**
+ * Parses a decimal string (e.g. "125.50") into integer minor units without floating-point drift.
+ */
+export function parseMajorToMinorUnits(raw: string, currency = 'USD'): MinorUnits {
+  const cleaned = raw.trim().replace(/,/g, '');
+  if (!/^-?\d+(?:\.\d+)?$/.test(cleaned)) {
+    throw new Error(`Invalid monetary amount: ${raw}`);
+  }
+  const negative = cleaned.startsWith('-');
+  const unsigned = negative ? cleaned.slice(1) : cleaned;
+  const [wholePart = '0', fracPart = ''] = unsigned.split('.');
+  const decimals = getCurrencyDecimals(currency);
+  const paddedFrac = (fracPart + '0'.repeat(decimals)).slice(0, decimals);
+  const roundDigit = fracPart[decimals];
+  let minor = Number(wholePart) * 10 ** decimals + (decimals > 0 ? Number(paddedFrac) : 0);
+  if (roundDigit !== undefined && Number(roundDigit) >= 5) {
+    minor += 1;
+  }
+  return assertMinorUnits(negative ? -minor : minor, 'parsed amount');
+}
+
+export function formatMinorForInput(minorUnits: MinorUnits, currency = 'USD'): string {
+  assertMinorUnits(minorUnits);
+  const decimals = getCurrencyDecimals(currency);
+  if (decimals === 0) return String(minorUnits);
+  const sign = minorUnits < 0 ? '-' : '';
+  const abs = Math.abs(minorUnits);
+  const factor = 10 ** decimals;
+  const whole = Math.floor(abs / factor);
+  const frac = String(abs % factor).padStart(decimals, '0');
+  return `${sign}${whole}.${frac}`;
 }

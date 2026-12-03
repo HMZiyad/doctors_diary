@@ -1,7 +1,15 @@
 'use client';
 
 import * as React from 'react';
-import type { MedicalHistoryRecord, PatientDetail } from '@dental-crm/shared';
+import type {
+  AppointmentRecord,
+  MedicalHistoryRecord,
+  PatientDetail,
+  PractitionerSummary,
+  ProcedureCatalogItem,
+  TreatmentPlanItemRecord,
+} from '@dental-crm/shared';
+import { DEFAULT_CHAIRS } from '@dental-crm/shared';
 import {
   AlertBanner,
   Badge,
@@ -21,25 +29,37 @@ import {
 import {
   Archive,
   ArrowLeft,
+  CalendarPlus,
+  ClipboardList,
   Download,
   Edit,
   FileImage,
   FileSignature,
+  FileText,
   HeartPulse,
   Phone,
   RotateCcw,
+  Sparkles,
   User,
 } from 'lucide-react';
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
+import { useParams, useSearchParams } from 'next/navigation';
+import {
+  AppointmentFormSheet,
+  type AppointmentPrefill,
+} from '@/components/calendar/appointment-form-sheet';
+import { AppointmentStatusBadge } from '@/components/calendar/calendar-status';
 import { ConsentsTab } from '@/components/patients/consents-tab';
+import { DentalChartTab } from '@/components/patients/dental-chart-tab';
 import { FilesTab } from '@/components/patients/files-tab';
 import { MedicalHistoryTab } from '@/components/patients/medical-history-tab';
 import { PatientFormSheet } from '@/components/patients/patient-form-sheet';
-import { patientsApi } from '@/lib/api';
+import { TreatmentPlansTab } from '@/components/patients/treatment-plans-tab';
+import { VisitsTab } from '@/components/patients/visits-tab';
+import { appointmentsApi, patientsApi, proceduresApi, usersApi } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 
-type PatientTabId = 'overview' | 'medical' | 'consents' | 'files';
+type PatientTabId = 'overview' | 'chart' | 'plans' | 'visits' | 'medical' | 'consents' | 'files';
 
 function formatAge(dob: string | null): string | null {
   if (!dob) return null;
@@ -54,17 +74,33 @@ function formatAge(dob: string | null): string | null {
   return age >= 0 ? `${age} yrs` : null;
 }
 
-export default function PatientDetailPage() {
+function PatientDetailInner() {
   const params = useParams<{ id: string }>();
+  const searchParams = useSearchParams();
   const patientId = params.id;
-  const { can } = useAuth();
+  const { can, clinic } = useAuth();
   const { toast } = useToast();
 
   const canRead = can('patients:read');
   const canWrite = can('patients:write');
   const canArchive = can('patients:archive');
+  const canReadChart = can('chart:read');
+  const canWriteChart = can('chart:write');
+  const canReadPlans = can('treatment_plans:read');
+  const canWritePlans = can('treatment_plans:write');
+  const canReadAppts = can('appointments:read');
+  const canWriteAppts = can('appointments:write');
+  const canReadVisits = can('clinical_notes:read');
+  const canWriteVisits = can('clinical_notes:write');
+  const canFinalizeVisits = can('clinical_notes:finalize');
+
+  const initialTabParam = searchParams.get('tab');
+  const initialAppointmentId = searchParams.get('appointmentId');
 
   const [patient, setPatient] = React.useState<PatientDetail | null>(null);
+  const [patientAppts, setPatientAppts] = React.useState<AppointmentRecord[]>([]);
+  const [practitioners, setPractitioners] = React.useState<PractitionerSummary[]>([]);
+  const [procedures, setProcedures] = React.useState<ProcedureCatalogItem[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
   const [activeTab, setActiveTab] = React.useState<PatientTabId>('overview');
@@ -72,20 +108,40 @@ export default function PatientDetailPage() {
   const [editOpen, setEditOpen] = React.useState(false);
   const [archiveConfirmOpen, setArchiveConfirmOpen] = React.useState(false);
   const [archiving, setArchiving] = React.useState(false);
+  const [bookOpen, setBookOpen] = React.useState(false);
+  const [bookPrefill, setBookPrefill] = React.useState<AppointmentPrefill | undefined>(undefined);
+
+  React.useEffect(() => {
+    if (initialTabParam === 'visits' && canReadVisits) {
+      setActiveTab('visits');
+    } else if (initialTabParam === 'chart' && canReadChart) {
+      setActiveTab('chart');
+    } else if (initialTabParam === 'plans' && canReadPlans) {
+      setActiveTab('plans');
+    }
+  }, [initialTabParam, canReadVisits, canReadChart, canReadPlans]);
 
   const loadPatient = React.useCallback(async () => {
     if (!canRead || !patientId) return;
     setLoading(true);
     setErrorMsg(null);
     try {
-      const detail = await patientsApi.get(patientId);
+      const [detail, appts, staff, procs] = await Promise.all([
+        patientsApi.get(patientId),
+        canReadAppts ? appointmentsApi.list({ patientId }).catch(() => []) : Promise.resolve([]),
+        canWriteAppts ? usersApi.listPractitioners().catch(() => []) : Promise.resolve([]),
+        canWriteAppts ? proceduresApi.list().catch(() => []) : Promise.resolve([]),
+      ]);
       setPatient(detail);
+      setPatientAppts(appts);
+      setPractitioners(staff);
+      setProcedures(procs);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Unable to load patient.');
     } finally {
       setLoading(false);
     }
-  }, [canRead, patientId]);
+  }, [canRead, canReadAppts, canWriteAppts, patientId]);
 
   React.useEffect(() => {
     void loadPatient();
@@ -172,15 +228,29 @@ export default function PatientDetailPage() {
 
   const age = formatAge(patient.dob);
 
+  const openBookForPatient = (planItem?: TreatmentPlanItemRecord) => {
+    setBookPrefill({
+      patient: { id: patient.id, name: patient.name, chartNumber: patient.chartNumber },
+      procedureId: planItem?.procedureId ?? undefined,
+      title: planItem?.procedureName ?? undefined,
+      treatmentPlanItemId: planItem?.id ?? undefined,
+    });
+    setBookOpen(true);
+  };
+
   const tabs: Array<{
     id: PatientTabId;
     label: string;
     icon: React.ComponentType<{ className?: string; 'aria-hidden'?: boolean }>;
+    visible: boolean;
   }> = [
-    { id: 'overview', label: 'Overview', icon: User },
-    { id: 'medical', label: 'Medical History', icon: HeartPulse },
-    { id: 'consents', label: 'Consents', icon: FileSignature },
-    { id: 'files', label: 'Files & X-Rays', icon: FileImage },
+    { id: 'overview', label: 'Overview', icon: User, visible: true },
+    { id: 'chart', label: 'Dental Chart', icon: Sparkles, visible: canReadChart },
+    { id: 'plans', label: 'Treatment Plans', icon: ClipboardList, visible: canReadPlans },
+    { id: 'visits', label: 'Visits & Notes', icon: FileText, visible: canReadVisits },
+    { id: 'medical', label: 'Medical History', icon: HeartPulse, visible: true },
+    { id: 'consents', label: 'Consents', icon: FileSignature, visible: true },
+    { id: 'files', label: 'Files & X-Rays', icon: FileImage, visible: true },
   ];
 
   return (
@@ -209,6 +279,12 @@ export default function PatientDetailPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {canWriteAppts ? (
+              <Button size="sm" onClick={() => openBookForPatient()}>
+                <CalendarPlus className="h-4 w-4" aria-hidden="true" />
+                Book Appointment
+              </Button>
+            ) : null}
             <Button variant="secondary" size="sm" asChild>
               <a href={`tel:${patient.phone}`}>
                 <Phone className="h-4 w-4" aria-hidden="true" />
@@ -266,29 +342,31 @@ export default function PatientDetailPage() {
         aria-label="Patient sections"
         className="flex items-center gap-2 overflow-x-auto pb-1 border-b border-[var(--color-border)]"
       >
-        {tabs.map((tab) => {
-          const Icon = tab.icon;
-          const selected = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              role="tab"
-              type="button"
-              aria-selected={selected}
-              onClick={() => setActiveTab(tab.id)}
-              className={cn(
-                'min-h-[44px] px-3.5 rounded-t-[var(--radius-control)] inline-flex items-center gap-2 text-sm font-medium whitespace-nowrap border-b-2 transition-colors',
-                'focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)]',
-                selected
-                  ? 'border-[var(--color-primary)] text-[var(--color-primary-dark)] dark:text-[var(--color-primary)] bg-[var(--color-primary-soft)]/50'
-                  : 'border-transparent text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] hover:bg-[var(--color-surface-subtle)]',
-              )}
-            >
-              <Icon className="h-4 w-4 shrink-0" aria-hidden={true} />
-              <span>{tab.label}</span>
-            </button>
-          );
-        })}
+        {tabs
+          .filter((t) => t.visible)
+          .map((tab) => {
+            const Icon = tab.icon;
+            const selected = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                role="tab"
+                type="button"
+                aria-selected={selected}
+                onClick={() => setActiveTab(tab.id)}
+                className={cn(
+                  'min-h-[44px] px-3.5 rounded-t-[var(--radius-control)] inline-flex items-center gap-2 text-sm font-medium whitespace-nowrap border-b-2 transition-colors',
+                  'focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)]',
+                  selected
+                    ? 'border-[var(--color-primary)] text-[var(--color-primary-dark)] dark:text-[var(--color-primary)] bg-[var(--color-primary-soft)]/50'
+                    : 'border-transparent text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] hover:bg-[var(--color-surface-subtle)]',
+                )}
+              >
+                <Icon className="h-4 w-4 shrink-0" aria-hidden={true} />
+                <span>{tab.label}</span>
+              </button>
+            );
+          })}
       </div>
 
       {/* Tab Content */}
@@ -383,6 +461,26 @@ export default function PatientDetailPage() {
               <CardDescription>Quick actions &amp; upcoming phases</CardDescription>
             </CardHeader>
             <CardContent className="space-y-2.5">
+              {canReadChart ? (
+                <Button
+                  variant="secondary"
+                  className="w-full justify-start"
+                  onClick={() => setActiveTab('chart')}
+                >
+                  <Sparkles className="h-4 w-4" aria-hidden="true" />
+                  Open Dental Chart
+                </Button>
+              ) : null}
+              {canReadPlans ? (
+                <Button
+                  variant="secondary"
+                  className="w-full justify-start"
+                  onClick={() => setActiveTab('plans')}
+                >
+                  <ClipboardList className="h-4 w-4" aria-hidden="true" />
+                  View Treatment Plans
+                </Button>
+              ) : null}
               <Button
                 variant="secondary"
                 className="w-full justify-start"
@@ -407,15 +505,92 @@ export default function PatientDetailPage() {
                 <FileImage className="h-4 w-4" aria-hidden="true" />
                 Upload X-Rays &amp; Photos
               </Button>
+              {canReadVisits ? (
+                <Button
+                  variant="secondary"
+                  className="w-full justify-start"
+                  onClick={() => setActiveTab('visits')}
+                >
+                  <FileText className="h-4 w-4" aria-hidden="true" />
+                  Open Visits &amp; Notes
+                </Button>
+              ) : null}
+              {canReadAppts ? (
+                <div className="pt-2 border-t border-[var(--color-border)] space-y-2">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-secondary)]">
+                    Appointments ({patientAppts.length})
+                  </p>
+                  {patientAppts.length === 0 ? (
+                    <p className="text-xs text-[var(--color-text-secondary)]">
+                      No appointments booked yet.
+                    </p>
+                  ) : (
+                    <ul className="space-y-1.5 text-xs">
+                      {patientAppts.slice(0, 3).map((appt) => (
+                        <li
+                          key={appt.id}
+                          className="flex items-center justify-between gap-2 rounded-[var(--radius-control)] border border-[var(--color-border)] px-2.5 py-2"
+                        >
+                          <div className="min-w-0">
+                            <p className="font-medium truncate">
+                              {new Date(appt.startsAt).toLocaleString([], {
+                                month: 'short',
+                                day: 'numeric',
+                                hour: '2-digit',
+                                minute: '2-digit',
+                              })}
+                            </p>
+                            <p className="text-[var(--color-text-secondary)] truncate">
+                              {appt.title ?? appt.procedureName ?? 'Consultation'}
+                            </p>
+                          </div>
+                          <AppointmentStatusBadge status={appt.status} />
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              ) : null}
               <div className="pt-2">
                 <EmptyState
-                  title="Odontogram & Billing arrive in Phases 3–5"
-                  description="Interactive dental chart, treatment plans, appointments, and invoices will attach directly to this patient."
+                  title="Billing & Invoices arrive in Phase 5"
+                  description="Invoices, partial payments, and installment plans will attach directly to completed visits."
                 />
               </div>
             </CardContent>
           </Card>
         </div>
+      ) : null}
+
+      {activeTab === 'chart' && canReadChart ? (
+        <DentalChartTab
+          patientId={patient.id}
+          defaultNumberingSystem={clinic?.toothNumberingSystem ?? 'FDI'}
+          canWrite={canWriteChart}
+        />
+      ) : null}
+
+      {activeTab === 'plans' && canReadPlans ? (
+        <TreatmentPlansTab
+          patientId={patient.id}
+          patientName={patient.name}
+          currency={clinic?.currency ?? 'USD'}
+          numberingSystem={clinic?.toothNumberingSystem ?? 'FDI'}
+          canWrite={canWritePlans}
+          onScheduleItem={canWriteAppts ? openBookForPatient : undefined}
+        />
+      ) : null}
+
+      {activeTab === 'visits' && canReadVisits ? (
+        <VisitsTab
+          patientId={patient.id}
+          patientName={patient.name}
+          currency={clinic?.currency ?? 'USD'}
+          numberingSystem={clinic?.toothNumberingSystem ?? 'FDI'}
+          canWrite={canWriteVisits}
+          canFinalize={canFinalizeVisits}
+          initialAppointmentId={initialAppointmentId}
+        />
       ) : null}
 
       {activeTab === 'medical' ? (
@@ -459,6 +634,29 @@ export default function PatientDetailPage() {
           </Button>
         </div>
       </ResponsiveSheet>
+      <AppointmentFormSheet
+        open={bookOpen}
+        onOpenChange={setBookOpen}
+        prefill={bookPrefill}
+        chairs={
+          clinic?.settings.chairs && clinic.settings.chairs.length > 0
+            ? clinic.settings.chairs
+            : DEFAULT_CHAIRS
+        }
+        practitioners={practitioners}
+        procedures={procedures}
+        onSaved={(created) => {
+          setPatientAppts((prev) => [...created, ...prev]);
+        }}
+      />
     </div>
+  );
+}
+
+export default function PatientDetailPage() {
+  return (
+    <React.Suspense fallback={<SkeletonCard />}>
+      <PatientDetailInner />
+    </React.Suspense>
   );
 }

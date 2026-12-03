@@ -1,16 +1,28 @@
 import type {
+  AcceptTreatmentPlanInput,
   ApiErrorShape,
+  AppointmentQueryInput,
+  AppointmentRecord,
   AuditLogListResponse,
   AuditLogQueryInput,
   AuthSessionItem,
   AuthSuccessResponse,
   AuthUser,
   ChangePasswordInput,
+  ChartEntryRecord,
+  ChartQueryInput,
   ClinicProfile,
   ConsentRecord,
+  CreateAppointmentInput,
+  CreateChartEntryInput,
   CreateConsentInput,
   CreatePatientInput,
+  CreateProcedureInput,
+  CreateTreatmentPlanInput,
   CreateUserInput,
+  CreateVisitAddendumInput,
+  CreateVisitInput,
+  DayQueueResponse,
   Disable2faInput,
   DuplicateCheckQuery,
   DuplicatePatientMatch,
@@ -21,22 +33,35 @@ import type {
   LoginResponse,
   MedicalHistoryRecord,
   MedicalHistoryRevision,
+  PatientChartResponse,
   PatientDetail,
   PatientFileRecord,
   PatientListResponse,
   PatientQueryInput,
   Permission,
   PractitionerSummary,
+  ProcedureCatalogItem,
+  ProcedureQueryInput,
   RegisterClinicInput,
   ResetPasswordInput,
+  SuggestedPlanItem,
   TeamMember,
+  TreatmentPlanItemStatus,
+  TreatmentPlanRecord,
+  TransitionAppointmentStatusInput,
   TwoFactorSetupResponse,
+  UpdateAppointmentInput,
   UpdateClinicInput,
   UpdatePatientInput,
+  UpdateProcedureInput,
+  UpdateTreatmentPlanInput,
   UpdateUserInput,
+  UpdateVisitInput,
   UpsertMedicalHistoryInput,
   UserRole,
   Verify2faInput,
+  VisitRecord,
+  VoidChartEntryInput,
 } from '@dental-crm/shared';
 
 export function getApiBaseUrl(): string {
@@ -376,6 +401,130 @@ export const filesApi = {
   deleteFile: async (fileId: string): Promise<void> => {
     await apiRequest<unknown>(`/v1/files/${fileId}`, { method: 'DELETE' });
   },
+};
+
+export const proceduresApi = {
+  list: (query: Partial<ProcedureQueryInput> = {}) => {
+    const params = new URLSearchParams();
+    if (query.query) params.set('query', query.query);
+    if (query.category) params.set('category', query.category);
+    if (query.includeInactive !== undefined) {
+      params.set('includeInactive', String(query.includeInactive));
+    }
+    const qs = params.toString();
+    return apiRequest<ProcedureCatalogItem[]>(`/v1/procedures${qs ? `?${qs}` : ''}`);
+  },
+  create: (input: CreateProcedureInput) =>
+    apiRequest<ProcedureCatalogItem>('/v1/procedures', { method: 'POST', body: input }),
+  update: (id: string, input: UpdateProcedureInput) =>
+    apiRequest<ProcedureCatalogItem>(`/v1/procedures/${id}`, { method: 'PATCH', body: input }),
+  archive: async (id: string): Promise<void> => {
+    await apiRequest<unknown>(`/v1/procedures/${id}`, { method: 'DELETE' });
+  },
+};
+
+export const chartApi = {
+  getChart: (patientId: string, query: ChartQueryInput = {}) => {
+    const params = new URLSearchParams();
+    if (query.asOf) params.set('asOf', query.asOf);
+    const qs = params.toString();
+    return apiRequest<PatientChartResponse>(`/v1/patients/${patientId}/chart${qs ? `?${qs}` : ''}`);
+  },
+  createEntries: (patientId: string, input: CreateChartEntryInput) =>
+    apiRequest<ChartEntryRecord[]>(`/v1/patients/${patientId}/chart-entries`, {
+      method: 'POST',
+      body: input,
+    }),
+  voidEntry: (patientId: string, entryId: string, input: VoidChartEntryInput) =>
+    apiRequest<ChartEntryRecord>(`/v1/patients/${patientId}/chart-entries/${entryId}/void`, {
+      method: 'POST',
+      body: input,
+    }),
+};
+
+export const treatmentPlansApi = {
+  listPatientPlans: (patientId: string) =>
+    apiRequest<TreatmentPlanRecord[]>(`/v1/patients/${patientId}/treatment-plans`),
+  getSuggestions: (patientId: string) =>
+    apiRequest<SuggestedPlanItem[]>(`/v1/patients/${patientId}/treatment-plans/suggestions`),
+  createPlan: (patientId: string, input: CreateTreatmentPlanInput) =>
+    apiRequest<TreatmentPlanRecord>(`/v1/patients/${patientId}/treatment-plans`, {
+      method: 'POST',
+      body: input,
+    }),
+  getPlan: (planId: string) => apiRequest<TreatmentPlanRecord>(`/v1/treatment-plans/${planId}`),
+  updatePlan: (planId: string, input: UpdateTreatmentPlanInput) =>
+    apiRequest<TreatmentPlanRecord>(`/v1/treatment-plans/${planId}`, {
+      method: 'PATCH',
+      body: input,
+    }),
+  acceptPlan: (planId: string, input: AcceptTreatmentPlanInput) =>
+    apiRequest<TreatmentPlanRecord>(`/v1/treatment-plans/${planId}/accept`, {
+      method: 'POST',
+      body: input,
+    }),
+  updateItemStatus: (planId: string, itemId: string, status: TreatmentPlanItemStatus) =>
+    apiRequest<TreatmentPlanRecord>(`/v1/treatment-plans/${planId}/items/${itemId}`, {
+      method: 'PATCH',
+      body: { status },
+    }),
+};
+
+export const appointmentsApi = {
+  list: (query: Partial<AppointmentQueryInput> = {}) => {
+    const params = new URLSearchParams();
+    if (query.from) params.set('from', query.from);
+    if (query.to) params.set('to', query.to);
+    if (query.dentistId) params.set('dentistId', query.dentistId);
+    if (query.chairId) params.set('chairId', query.chairId);
+    if (query.status) params.set('status', query.status);
+    if (query.patientId) params.set('patientId', query.patientId);
+    const qs = params.toString();
+    return apiRequest<AppointmentRecord[]>(`/v1/appointments${qs ? `?${qs}` : ''}`);
+  },
+  queue: (date?: string) => {
+    const qs = date ? `?date=${encodeURIComponent(date)}` : '';
+    return apiRequest<DayQueueResponse>(`/v1/appointments/queue${qs}`);
+  },
+  get: (id: string) => apiRequest<AppointmentRecord>(`/v1/appointments/${id}`),
+  create: (input: CreateAppointmentInput) =>
+    apiRequest<{ appointment: AppointmentRecord; items: AppointmentRecord[] }>('/v1/appointments', {
+      method: 'POST',
+      body: input,
+    }),
+  update: (id: string, input: Partial<UpdateAppointmentInput>) =>
+    apiRequest<AppointmentRecord>(`/v1/appointments/${id}`, {
+      method: 'PATCH',
+      body: input,
+    }),
+  transitionStatus: (id: string, input: TransitionAppointmentStatusInput) =>
+    apiRequest<AppointmentRecord>(`/v1/appointments/${id}/status`, {
+      method: 'POST',
+      body: input,
+    }),
+};
+
+export const visitsApi = {
+  listPatientVisits: (patientId: string) =>
+    apiRequest<VisitRecord[]>(`/v1/patients/${patientId}/visits`),
+  get: (id: string) => apiRequest<VisitRecord>(`/v1/visits/${id}`),
+  create: (patientId: string, input: CreateVisitInput) =>
+    apiRequest<VisitRecord>(`/v1/patients/${patientId}/visits`, {
+      method: 'POST',
+      body: input,
+    }),
+  update: (id: string, input: UpdateVisitInput) =>
+    apiRequest<VisitRecord>(`/v1/visits/${id}`, {
+      method: 'PATCH',
+      body: input,
+    }),
+  finalize: (id: string) =>
+    apiRequest<VisitRecord>(`/v1/visits/${id}/finalize`, { method: 'POST' }),
+  addAddendum: (id: string, input: CreateVisitAddendumInput) =>
+    apiRequest<VisitRecord>(`/v1/visits/${id}/addendums`, {
+      method: 'POST',
+      body: input,
+    }),
 };
 
 export type { UserRole };

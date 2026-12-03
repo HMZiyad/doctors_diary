@@ -2,6 +2,7 @@ import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { HttpStatus, Injectable } from '@nestjs/common';
 import {
   DEFAULT_CHAIRS,
+  DEFAULT_PROCEDURES,
   DEFAULT_WORKING_HOURS,
   ERROR_CODES,
   ROLE_PERMISSIONS,
@@ -45,6 +46,7 @@ import { DbService, type AppDatabase } from '../../db/db.service';
 import {
   clinics,
   passwordResetTokens,
+  proceduresCatalog,
   userSessions,
   users,
   type ClinicRow,
@@ -165,6 +167,20 @@ export class AuthService {
         ip: meta.ip,
         expiresAt: new Date(Date.now() + refreshTtlMs),
       });
+
+      await tx.insert(proceduresCatalog).values(
+        DEFAULT_PROCEDURES.map((proc) => ({
+          clinicId: clinicRow.id,
+          code: proc.code,
+          name: proc.name,
+          category: proc.category,
+          description: proc.description ?? null,
+          defaultPrice: proc.defaultPrice,
+          estMaterialCost: proc.estMaterialCost,
+          estDurationMin: proc.estDurationMin,
+          isActive: true,
+        })),
+      );
 
       await this.auditService.writeInTx(tx, {
         clinicId: clinicRow.id,

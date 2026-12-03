@@ -1,11 +1,24 @@
-import { DEFAULT_WORKING_HOURS } from '@dental-crm/shared';
+import { DEFAULT_PROCEDURES, DEFAULT_WORKING_HOURS } from '@dental-crm/shared';
 import { and, eq } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
 import { hashPassword } from '../common/security/password';
 import { getEnv } from '../config/env';
 import * as schema from './schema';
-import { clinics, medicalHistory, medicalHistoryRevisions, patients, users } from './schema';
+import {
+  appointments,
+  chartEntries,
+  clinics,
+  medicalHistory,
+  medicalHistoryRevisions,
+  patients,
+  proceduresCatalog,
+  treatmentPlanItems,
+  treatmentPlans,
+  users,
+  visitProcedures,
+  visits,
+} from './schema';
 
 const DEMO_CLINIC_SLUG = 'smilecare';
 const DEMO_PASSWORD = 'Password123!';
@@ -249,6 +262,334 @@ async function seed(): Promise<void> {
               updatedBy: dentist?.id ?? null,
             });
           }
+        }
+      }
+    }
+
+    // Seed Phase 3 default procedures catalog idempotently
+    for (const proc of DEFAULT_PROCEDURES) {
+      await db
+        .insert(proceduresCatalog)
+        .values({
+          clinicId,
+          code: proc.code,
+          name: proc.name,
+          category: proc.category,
+          description: proc.description ?? null,
+          defaultPrice: proc.defaultPrice,
+          estMaterialCost: proc.estMaterialCost,
+          estDurationMin: proc.estDurationMin,
+          isActive: true,
+        })
+        .onConflictDoNothing({
+          target: [proceduresCatalog.clinicId, proceduresCatalog.code],
+        });
+    }
+
+    // Seed sample chart entries & treatment plan for PT-1001 if empty
+    const [ayesha] = await db
+      .select({ id: patients.id })
+      .from(patients)
+      .where(and(eq(patients.clinicId, clinicId), eq(patients.chartNumber, 'PT-1001')))
+      .limit(1);
+
+    if (ayesha) {
+      const existingEntries = await db
+        .select({ id: chartEntries.id })
+        .from(chartEntries)
+        .where(and(eq(chartEntries.clinicId, clinicId), eq(chartEntries.patientId, ayesha.id)))
+        .limit(1);
+
+      if (existingEntries.length === 0) {
+        const now = Date.now();
+        await db.insert(chartEntries).values([
+          {
+            clinicId,
+            patientId: ayesha.id,
+            toothCode: '36',
+            surface: 'O',
+            entryType: 'treatment',
+            code: 'filling',
+            label: 'Composite / Filling',
+            status: 'completed',
+            note: 'Existing occlusal restoration from 2024',
+            dentistId: dentist?.id ?? null,
+            recordedAt: new Date(now - 30 * 86_400_000),
+          },
+          {
+            clinicId,
+            patientId: ayesha.id,
+            toothCode: '16',
+            surface: 'M',
+            entryType: 'condition',
+            code: 'caries',
+            label: 'Caries (Decay)',
+            status: 'existing',
+            note: 'Mesial-occlusal carious lesion detected on bitewing',
+            dentistId: dentist?.id ?? null,
+            recordedAt: new Date(now - 2 * 86_400_000),
+          },
+          {
+            clinicId,
+            patientId: ayesha.id,
+            toothCode: '46',
+            surface: 'ALL',
+            entryType: 'treatment',
+            code: 'root_canal',
+            label: 'Root Canal (RCT)',
+            status: 'planned',
+            note: 'Symptomatic pulpitis; endodontic therapy planned',
+            dentistId: dentist?.id ?? null,
+            recordedAt: new Date(now - 86_400_000),
+          },
+        ]);
+      }
+
+      const existingPlans = await db
+        .select({ id: treatmentPlans.id })
+        .from(treatmentPlans)
+        .where(and(eq(treatmentPlans.clinicId, clinicId), eq(treatmentPlans.patientId, ayesha.id)))
+        .limit(1);
+
+      if (existingPlans.length === 0) {
+        const [plan] = await db
+          .insert(treatmentPlans)
+          .values({
+            clinicId,
+            patientId: ayesha.id,
+            dentistId: dentist?.id ?? null,
+            title: 'Restorative & Endodontic Care Plan',
+            optionLabel: 'Option A',
+            status: 'presented',
+            totalEstimate: 92000,
+            discountTotal: 0,
+            notes: 'Phase 1 addresses symptomatic tooth 46 before restorative crown.',
+            presentedAt: new Date(),
+            createdBy: dentist?.id ?? null,
+          })
+          .returning({ id: treatmentPlans.id });
+
+        if (plan) {
+          await db.insert(treatmentPlanItems).values([
+            {
+              clinicId,
+              planId: plan.id,
+              procedureCode: 'D3330',
+              procedureName: 'Root Canal Therapy — Molar',
+              toothCode: '46',
+              surface: 'ALL',
+              phaseNo: 1,
+              phaseTitle: 'Phase 1: Urgent / Endodontic',
+              sortOrder: 0,
+              qty: 1,
+              unitPrice: 35000,
+              discount: 0,
+              lineTotal: 35000,
+              status: 'planned',
+            },
+            {
+              clinicId,
+              planId: plan.id,
+              procedureCode: 'D2392',
+              procedureName: 'Composite Resin Filling (2+ surfaces)',
+              toothCode: '16',
+              surface: 'M',
+              phaseNo: 2,
+              phaseTitle: 'Phase 2: Restorative',
+              sortOrder: 1,
+              qty: 1,
+              unitPrice: 12000,
+              discount: 0,
+              lineTotal: 12000,
+              status: 'planned',
+            },
+            {
+              clinicId,
+              planId: plan.id,
+              procedureCode: 'D2740',
+              procedureName: 'All-Ceramic / Zirconia Crown',
+              toothCode: '46',
+              surface: 'ALL',
+              phaseNo: 2,
+              phaseTitle: 'Phase 2: Restorative',
+              sortOrder: 2,
+              qty: 1,
+              unitPrice: 45000,
+              discount: 0,
+              lineTotal: 45000,
+              status: 'planned',
+            },
+          ]);
+        }
+      }
+    }
+
+    // Seed Phase 4 demo appointments & historical visit idempotently
+    const [assistantUser] = await db
+      .select({ id: users.id })
+      .from(users)
+      .where(and(eq(users.clinicId, clinicId), eq(users.email, 'assistant@smilecare.local')))
+      .limit(1);
+
+    const [tanvir] = await db
+      .select({ id: patients.id })
+      .from(patients)
+      .where(and(eq(patients.clinicId, clinicId), eq(patients.chartNumber, 'PT-1002')))
+      .limit(1);
+
+    const [sadia] = await db
+      .select({ id: patients.id })
+      .from(patients)
+      .where(and(eq(patients.clinicId, clinicId), eq(patients.chartNumber, 'PT-1003')))
+      .limit(1);
+
+    const existingAppts = await db
+      .select({ id: appointments.id })
+      .from(appointments)
+      .where(eq(appointments.clinicId, clinicId))
+      .limit(1);
+
+    if (existingAppts.length === 0 && ayesha) {
+      const todayAt = (hour: number, min = 0, dayOffset = 0): Date => {
+        const d = new Date();
+        d.setHours(hour, min, 0, 0);
+        if (dayOffset !== 0) d.setDate(d.getDate() + dayOffset);
+        return d;
+      };
+
+      const [fillingProc] = await db
+        .select({ id: proceduresCatalog.id })
+        .from(proceduresCatalog)
+        .where(and(eq(proceduresCatalog.clinicId, clinicId), eq(proceduresCatalog.code, 'D2392')))
+        .limit(1);
+
+      const [rctProc] = await db
+        .select({ id: proceduresCatalog.id })
+        .from(proceduresCatalog)
+        .where(and(eq(proceduresCatalog.clinicId, clinicId), eq(proceduresCatalog.code, 'D3330')))
+        .limit(1);
+
+      await db.insert(appointments).values([
+        {
+          clinicId,
+          patientId: ayesha.id,
+          dentistId: dentist?.id ?? null,
+          chairId: 'chair-1',
+          appointmentType: 'regular',
+          title: 'Tooth 46 Endodontic Assessment',
+          procedureId: rctProc?.id ?? null,
+          startsAt: todayAt(9, 30),
+          endsAt: todayAt(10, 30),
+          durationMin: 60,
+          bufferAfterMin: 10,
+          status: 'arrived',
+          arrivedAt: todayAt(9, 20),
+          notes: 'Checked in at reception; prefers clear step-by-step explanation.',
+          createdBy: dentist?.id ?? null,
+        },
+        ...(tanvir
+          ? [
+              {
+                clinicId,
+                patientId: tanvir.id,
+                dentistId: dentist?.id ?? null,
+                chairId: 'chair-2',
+                appointmentType: 'regular' as const,
+                title: 'Latex-free Composite Restoration',
+                procedureId: fillingProc?.id ?? null,
+                startsAt: todayAt(10, 45),
+                endsAt: todayAt(11, 30),
+                durationMin: 45,
+                bufferAfterMin: 5,
+                status: 'in_treatment' as const,
+                arrivedAt: todayAt(10, 38),
+                seatedAt: todayAt(10, 45),
+                notes: 'Prepare nitrile gloves; physician consult verified.',
+                createdBy: dentist?.id ?? null,
+              },
+            ]
+          : []),
+        ...(sadia
+          ? [
+              {
+                clinicId,
+                patientId: sadia.id,
+                dentistId: dentist?.id ?? null,
+                chairId: 'chair-1',
+                appointmentType: 'follow_up' as const,
+                title: 'Pediatric Recall Check-up',
+                startsAt: todayAt(14, 0),
+                endsAt: todayAt(14, 30),
+                durationMin: 30,
+                bufferAfterMin: 0,
+                status: 'confirmed' as const,
+                notes: 'Confirmed by guardian.',
+                createdBy: dentist?.id ?? null,
+              },
+            ]
+          : []),
+        {
+          clinicId,
+          patientId: null,
+          dentistId: dentist?.id ?? null,
+          chairId: 'chair-1',
+          appointmentType: 'blocked',
+          title: 'Lunch & Sterilization Break',
+          startsAt: todayAt(13, 0),
+          endsAt: todayAt(14, 0),
+          durationMin: 60,
+          bufferAfterMin: 0,
+          status: 'booked',
+          createdBy: dentist?.id ?? null,
+        },
+      ]);
+
+      const existingVisits = await db
+        .select({ id: visits.id })
+        .from(visits)
+        .where(and(eq(visits.clinicId, clinicId), eq(visits.patientId, ayesha.id)))
+        .limit(1);
+
+      if (existingVisits.length === 0) {
+        const pastDate = todayAt(11, 0, -30);
+        const [pastVisit] = await db
+          .insert(visits)
+          .values({
+            clinicId,
+            patientId: ayesha.id,
+            dentistId: dentist?.id ?? null,
+            assistantId: assistantUser?.id ?? null,
+            visitDate: pastDate,
+            chiefComplaint: 'Mild cold sensitivity on lower left molar.',
+            examFindings: 'Occlusal caries on tooth 36; normal periapical response.',
+            diagnosis: 'Primary occlusal caries (Tooth 36).',
+            treatmentSummary: 'Completed occlusal composite resin restoration on Tooth 36.',
+            clinicalNotes:
+              'Rubber dam isolation. Selective enamel etch, universal bond, nanofilled composite A2.',
+            vitals: { bp: '118/76', pulse: 74, tempC: 36.7 },
+            anesthesia: { type: 'lidocaine_2_epi', dose: '1.8 mL', site: 'Left IANB' },
+            postOpInstructions: 'Avoid chewing hard foods until numbness wears off.',
+            followUpDate: null,
+            finalizedAt: pastDate,
+            finalizedBy: dentist?.id ?? null,
+            createdBy: dentist?.id ?? null,
+          })
+          .returning({ id: visits.id });
+
+        if (pastVisit) {
+          await db.insert(visitProcedures).values({
+            clinicId,
+            visitId: pastVisit.id,
+            procedureId: fillingProc?.id ?? null,
+            procedureCode: 'D2392',
+            procedureName: 'Composite Resin Filling (2+ surfaces)',
+            toothCode: '36',
+            surface: 'O',
+            qty: 1,
+            unitPrice: 12000,
+            discount: 0,
+            lineTotal: 12000,
+          });
         }
       }
     }

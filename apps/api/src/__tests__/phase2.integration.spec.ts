@@ -30,6 +30,7 @@ describe.skipIf(!hasDatabase)(
         const pool = new Pool({ connectionString: process.env['DATABASE_URL'] });
         try {
           for (const id of createdClinicIds) {
+            await pool.query('DELETE FROM procedures_catalog WHERE clinic_id = $1', [id]);
             await pool.query('DELETE FROM consents WHERE clinic_id = $1', [id]);
             await pool.query('DELETE FROM files WHERE clinic_id = $1', [id]);
             await pool.query('DELETE FROM medical_history_revisions WHERE clinic_id = $1', [id]);

@@ -7,13 +7,18 @@ import { RequestIdMiddleware } from './common/middleware/request-id.middleware';
 import { getEnv } from './config/env';
 import { DbModule } from './db/db.module';
 import { AuditModule } from './modules/audit/audit.module';
+import { AppointmentsModule } from './modules/appointments/appointments.module';
 import { AuthModule } from './modules/auth/auth.module';
+import { ChartModule } from './modules/chart/chart.module';
 import { ClinicsModule } from './modules/clinics/clinics.module';
 import { FilesModule } from './modules/files/files.module';
 import { HealthModule } from './modules/health/health.module';
 import { PatientsModule } from './modules/patients/patients.module';
+import { ProceduresModule } from './modules/procedures/procedures.module';
 import { StorageModule } from './modules/storage/storage.module';
+import { TreatmentPlansModule } from './modules/treatment-plans/treatment-plans.module';
 import { UsersModule } from './modules/users/users.module';
+import { VisitsModule } from './modules/visits/visits.module';
 
 @Module({
   imports: [
@@ -57,6 +62,11 @@ import { UsersModule } from './modules/users/users.module';
     UsersModule,
     FilesModule,
     PatientsModule,
+    ProceduresModule,
+    ChartModule,
+    TreatmentPlansModule,
+    AppointmentsModule,
+    VisitsModule,
   ],
   providers: [
     {

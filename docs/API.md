@@ -83,3 +83,43 @@ Base URL (via reverse proxy): `/api/v1` (or direct in dev: `http://localhost:400
 | `POST` | `/v1/files/upload` | `patients:write` | Multipart upload (JPG, PNG, WebP, PDF up to 25 MB) to MinIO/S3 |
 | `GET` | `/v1/files/:id/content` | `patients:read` | Authenticated file stream from MinIO/S3 (logged to `audit_log`) |
 | `DELETE` | `/v1/files/:id` | `patients:write` | Soft-delete file record |
+
+---
+
+## Odontogram, Procedure Catalog & Treatment Plans (Phase 3)
+
+| Method | Path | Auth / Permission | Description |
+|---|---|---|---|
+| `GET` | `/v1/procedures` | Bearer | List clinic procedure catalog (`query`, `category`, `includeInactive`) |
+| `POST` | `/v1/procedures` | `procedures:manage` | Create procedure with integer minor-unit fee and material cost |
+| `PATCH` | `/v1/procedures/:id` | `procedures:manage` | Update procedure fee, material cost, duration, or active state |
+| `DELETE` | `/v1/procedures/:id` | `procedures:manage` | Deactivate procedure (`isActive: false`) |
+| `GET` | `/v1/patients/:patientId/chart` | `chart:read` | Reconstruct patient odontogram (`?asOf=ISO` supported) + append-only event log |
+| `POST` | `/v1/patients/:patientId/chart-entries` | `chart:write` | Append condition/treatment/note entries across selected teeth & surfaces |
+| `POST` | `/v1/patients/:patientId/chart-entries/:entryId/void` | `chart:write` | Append a correction/void event referencing `entryId` with reason |
+| `GET` | `/v1/patients/:patientId/treatment-plans` | `treatment_plans:read` | List phased treatment plans for a patient |
+| `GET` | `/v1/patients/:patientId/treatment-plans/suggestions` | `treatment_plans:read` | Suggest catalog procedures from active charted conditions/planned entries |
+| `POST` | `/v1/patients/:patientId/treatment-plans` | `treatment_plans:write` | Create phased treatment plan with server-calculated minor-unit totals |
+| `GET` | `/v1/treatment-plans/:id` | `treatment_plans:read` | Read single treatment plan with items |
+| `PATCH` | `/v1/treatment-plans/:id` | `treatment_plans:write` | Update plan details, items, or status |
+| `POST` | `/v1/treatment-plans/:id/accept` | `treatment_plans:write` | Capture patient signature into MinIO/S3 and mark plan accepted |
+| `PATCH` | `/v1/treatment-plans/:id/items/:itemId` | `treatment_plans:write` | Update item status (`planned`/`in_progress`/`completed`/`cancelled`) and auto-advance plan |
+
+---
+
+## Appointments & Clinical Visits (Phase 4)
+
+| Method | Path | Auth / Permission | Description |
+|---|---|---|---|
+| `GET` | `/v1/appointments` | `appointments:read` | List appointments in `[from, to]` filtered by dentist, chair, status, or patient |
+| `GET` | `/v1/appointments/queue` | `appointments:read` | Day-of check-in queue and chair/waiting counts (`?date=YYYY-MM-DD`) |
+| `GET` | `/v1/appointments/:id` | `appointments:read` | Read single appointment with patient alert context |
+| `POST` | `/v1/appointments` | `appointments:write` | Create patient/blocked/recurring appointments with chair/dentist conflict check (`allowConflict` override) |
+| `PATCH` | `/v1/appointments/:id` | `appointments:write` | Reschedule time/chair/dentist or update details with conflict detection |
+| `POST` | `/v1/appointments/:id/status` | `appointments:write` | Transition status (`booked`, `confirmed`, `arrived`, `in_treatment`, `completed`, `no_show`, `cancelled`) |
+| `GET` | `/v1/patients/:patientId/visits` | `clinical_notes:read` | List patient encounters with procedures and addendums |
+| `POST` | `/v1/patients/:patientId/visits` | `clinical_notes:write` | Create clinical visit, auto-recording tooth procedures to chart and completing linked plan items |
+| `GET` | `/v1/visits/:id` | `clinical_notes:read` | Read single visit (logged to `audit_log`) |
+| `PATCH` | `/v1/visits/:id` | `clinical_notes:write` | Update draft visit (`409 CONFLICT` once finalized) |
+| `POST` | `/v1/visits/:id/finalize` | `clinical_notes:finalize` | Lock visit for medico-legal integrity and mark linked appointment completed |
+| `POST` | `/v1/visits/:id/addendums` | `clinical_notes:write` | Append timestamped addendum to finalized clinical visit |

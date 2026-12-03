@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.5.0] - Phase 4: Appointments & Clinical Visits
+- Added shared Phase 4 Zod contracts and clinical note templates (`packages/shared`) for multi-chair appointments, blocked time, recurring bookings, day-of check-in queue, vitals, anesthesia, and medico-legal visit notes/addendums.
+- Added `appointments`, `visits`, `visit_procedures`, and `visit_addendums` PostgreSQL tables with Row-Level Security (`0004_phase4_appointments_visits.sql`) and Phase 4 demo schedule/visit seed data.
+- Implemented NestJS `AppointmentsModule` (conflict detection across chair/dentist + buffer with emergency override, recurring series, day queue, status transitions) and `VisitsModule` (chart entry + treatment plan syncing, medico-legal `finalize` lock, append-only addendums, strict RBAC isolating clinical notes from receptionists).
+- Built multi-chair Day / 7-day Week / Live Day-of Queue `/calendar` workspace with drag-and-drop & tap-to-book sheets, Patient `Visits & Notes` tab with clinical templates & printable post-op instructions, direct plan-to-appointment booking, and live Home Today Schedule card.
+
+## [0.4.0] - Phase 3: Odontogram, Procedure Catalog & Treatment Plans
+- Added shared Phase 3 Zod schemas and integer minor-unit helpers (`packages/shared`) for chart entries/voiding, procedure catalog, treatment plans, and `parseMajorToMinorUnits`/`formatMinorForInput`.
+- Added `procedures_catalog`, append-only `chart_entries`, `treatment_plans`, and `treatment_plan_items` PostgreSQL tables with Row-Level Security (`0003_phase3_chart_procedures_plans.sql`), clinic-registration catalog seeding, and Phase 3 demo chart/plan seed data.
+- Implemented NestJS `ProceduresModule`, `ChartModule` (multi-tooth/surface entry creation, historical `asOf` reconstruction, append-only void/correction events), and `TreatmentPlansModule` (chart-driven suggestions, phased estimates, signature acceptance, item progress tracking).
+- Built interactive SVG Odontogram (`Adult`/`Primary`/`Mixed`, `Crown`/`Root` views, `FDI`/`Universal`/`Palmer` switcher, `As-of` date picker, multi-tooth selection, accessible list view, and undo toast), Settings Procedure Catalog tab, and Treatment Plans workspace with patient presentation/print and signature capture.
+
 ## [0.3.0] - Phase 2: Patients, Medical History, Consents & File Uploads
 - Added shared Phase 2 Zod schemas and types (`packages/shared`) for patients, duplicate checks, medical history + revisions, consent templates/signatures, and file uploads.
 - Added `patients`, `medical_history`, `medical_history_revisions`, `files`, and `consents` PostgreSQL tables with Row-Level Security (`0002_phase2_patients_files.sql`) and 3 seeded demo patients (`PT-1001`..`PT-1003`).

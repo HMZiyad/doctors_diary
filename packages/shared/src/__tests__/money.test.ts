@@ -4,7 +4,9 @@ import {
   allocateInstallments,
   applyBasisPoints,
   assertMinorUnits,
+  formatMinorForInput,
   formatMoney,
+  parseMajorToMinorUnits,
   subtractMoney,
 } from '../money';
 
@@ -34,5 +36,13 @@ describe('money helpers', () => {
   it('formats minor units using currency decimals', () => {
     expect(formatMoney(12500, 'USD', 'en-US')).toBe('$125.00');
     expect(formatMoney(1500, 'JPY', 'en-US')).toBe('¥1,500');
+  });
+
+  it('parses decimal strings to minor units without floating-point errors', () => {
+    expect(parseMajorToMinorUnits('19.99', 'USD')).toBe(1999);
+    expect(parseMajorToMinorUnits('125', 'USD')).toBe(12500);
+    expect(parseMajorToMinorUnits('1500', 'JPY')).toBe(1500);
+    expect(formatMinorForInput(1999, 'USD')).toBe('19.99');
+    expect(formatMinorForInput(1500, 'JPY')).toBe('1500');
   });
 });

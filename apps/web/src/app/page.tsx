@@ -16,15 +16,23 @@ import {
 } from '@dental-crm/ui';
 import { Calendar, CheckCircle2, Settings, ShieldCheck, Sparkles, Users } from 'lucide-react';
 import Link from 'next/link';
-import { fetchApiHealth } from '@/lib/api';
+import { appointmentsApi, fetchApiHealth } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import { AppointmentStatusBadge } from '@/components/calendar/calendar-status';
 
 export default function HomePage() {
   const { toast } = useToast();
   const { user, clinic, can } = useAuth();
+  const canReadAppts = can('appointments:read');
   const healthQuery = useQuery({
     queryKey: ['api-health'],
     queryFn: fetchApiHealth,
+  });
+  const queueQuery = useQuery({
+    queryKey: ['today-queue'],
+    queryFn: () => appointmentsApi.queue(),
+    enabled: canReadAppts,
+    refetchInterval: 20_000,
   });
 
   return (
@@ -73,9 +81,13 @@ export default function HomePage() {
         </div>
       </div>
 
-      <AlertBanner tone="info" title="Phase 2: Patients, Medical History & File Uploads active">
-        Patient directory, duplicate checks, allergy alerts, digital consent signatures, and S3 file
-        uploads are live. Odontogram and scheduling follow in Phases 3–4.
+      <AlertBanner
+        tone="info"
+        title="Phase 4: Multi-Chair Calendar, Day-of Queue & Clinical Visits active"
+      >
+        Multi-chair scheduling with conflict detection, live check-in queue, encounter templates,
+        anesthesia/vitals logging, and medico-legal visit finalization are live. Invoicing and
+        payments follow in Phase 5.
       </AlertBanner>
 
       {healthQuery.isPending ? (
@@ -130,19 +142,52 @@ export default function HomePage() {
             </Card>
           ) : null}
 
-          {can('appointments:read') ? (
+          {canReadAppts ? (
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <Calendar className="h-5 w-5 text-[var(--color-primary)]" aria-hidden="true" />
                   <span>Today&apos;s Schedule</span>
                 </CardTitle>
-                <CardDescription>Multi-chair day &amp; week views</CardDescription>
+                <CardDescription>
+                  {queueQuery.data
+                    ? `${queueQuery.data.counts.total} booked · ${queueQuery.data.counts.waiting} waiting · ${queueQuery.data.counts.inTreatment} in chair`
+                    : 'Multi-chair day & week views'}
+                </CardDescription>
               </CardHeader>
               <CardContent className="space-y-3">
-                <p className="text-sm text-[var(--color-text-secondary)]">
-                  Calendar and live chair queue arrive in Phase 4.
-                </p>
+                {queueQuery.data && queueQuery.data.appointments.length > 0 ? (
+                  <ul className="space-y-1.5 text-xs">
+                    {queueQuery.data.appointments
+                      .filter((a) => a.appointmentType !== 'blocked')
+                      .slice(0, 3)
+                      .map((a) => (
+                        <li
+                          key={a.id}
+                          className="flex items-center justify-between gap-2 rounded-[var(--radius-control)] border border-[var(--color-border)] px-2.5 py-2"
+                        >
+                          <div className="min-w-0">
+                            <p className="font-medium truncate text-[var(--color-text-primary)]">
+                              {new Date(a.startsAt).toLocaleTimeString([], {
+                                hour: '2-digit',
+                                minute: '2-digit',
+                                hour12: false,
+                              })}{' '}
+                              · {a.patientName}
+                            </p>
+                            <p className="text-[var(--color-text-secondary)] truncate">
+                              {a.title ?? a.procedureName ?? 'Consultation'}
+                            </p>
+                          </div>
+                          <AppointmentStatusBadge status={a.status} />
+                        </li>
+                      ))}
+                  </ul>
+                ) : (
+                  <p className="text-sm text-[var(--color-text-secondary)]">
+                    No patient appointments queued yet today.
+                  </p>
+                )}
                 <Button variant="secondary" asChild>
                   <Link href="/calendar">Open Calendar</Link>
                 </Button>
