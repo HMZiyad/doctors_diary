@@ -1,0 +1,100 @@
+:root {
+  /* Brand & semantic colors (Light theme) */
+  --color-primary: #0e9aa7;
+  --color-primary-dark: #0a6f79;
+  --color-primary-fg: #ffffff;
+  --color-primary-soft: #e6f6f8;
+
+  --color-bg: #f7fafb;
+  --color-surface: #ffffff;
+  --color-surface-subtle: #eef4f6;
+  --color-border: #e2e8ec;
+
+  --color-text-primary: #14232b;
+  --color-text-secondary: #5b6b75;
+
+  --color-success: #2e9e6b;
+  --color-success-soft: #e9f7f0;
+  --color-success-text: #1b6b46;
+
+  --color-warning: #e0a100;
+  --color-warning-soft: #fdf6e2;
+  --color-warning-text: #855c00;
+
+  --color-danger: #d64545;
+  --color-danger-soft: #fbecec;
+  --color-danger-text: #9e2626;
+
+  --color-info: #3b82c4;
+  --color-info-soft: #eaf2fa;
+  --color-info-text: #22588c;
+
+  --color-focus-ring: #0a6f79;
+
+  /* Radii */
+  --radius-control: 8px;
+  --radius-card: 12px;
+  --radius-sheet: 16px;
+
+  /* Shadows */
+  --shadow-card: 0 1px 3px rgba(20, 35, 43, 0.06), 0 1px 2px rgba(20, 35, 43, 0.04);
+  --shadow-overlay: 0 12px 32px rgba(20, 35, 43, 0.14);
+
+  /* Motion */
+  --duration-fast: 150ms;
+  --duration-normal: 220ms;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.dark,
+[data-theme='dark'] {
+  --color-primary: #3cc3cf;
+  --color-primary-dark: #1f8f9b;
+  --color-primary-fg: #0b1820;
+  --color-primary-soft: #13313a;
+
+  --color-bg: #0f1720;
+  --color-surface: #17212b;
+  --color-surface-subtle: #1e2a36;
+  --color-border: #2a3744;
+
+  --color-text-primary: #e8eef2;
+  --color-text-secondary: #9aacb8;
+
+  --color-success: #4cc38a;
+  --color-success-soft: #132c22;
+  --color-success-text: #84dfb4;
+
+  --color-warning: #f2be3a;
+  --color-warning-soft: #2d2511;
+  --color-warning-text: #f7d472;
+
+  --color-danger: #f26b6b;
+  --color-danger-soft: #33191b;
+  --color-danger-text: #f79b9b;
+
+  --color-info: #6aaee8;
+  --color-info-soft: #15283a;
+  --color-info-text: #9bcaf2;
+
+  --color-focus-ring: #3cc3cf;
+
+  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.3), 0 1px 2px rgba(0, 0, 0, 0.2);
+  --shadow-overlay: 0 16px 40px rgba(0, 0, 0, 0.48);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-fast: 0ms;
+    --duration-normal: 0ms;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
