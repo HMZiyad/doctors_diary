@@ -8,6 +8,20 @@
       "when": 1733222400000,
       "tag": "0000_base_schema",
       "breakpoints": false
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1733240000000,
+      "tag": "0001_phase1_auth_sessions",
+      "breakpoints": false
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1733250000000,
+      "tag": "0002_phase2_patients_files",
+      "breakpoints": false
     }
   ]
 }

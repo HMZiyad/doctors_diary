@@ -14,12 +14,14 @@ import {
   SkeletonCard,
   useToast,
 } from '@dental-crm/ui';
-import { Calendar, CheckCircle2, Sparkles, Users } from 'lucide-react';
+import { Calendar, CheckCircle2, Settings, ShieldCheck, Sparkles, Users } from 'lucide-react';
 import Link from 'next/link';
 import { fetchApiHealth } from '@/lib/api';
+import { useAuth } from '@/lib/auth';
 
 export default function HomePage() {
   const { toast } = useToast();
+  const { user, clinic, can } = useAuth();
   const healthQuery = useQuery({
     queryKey: ['api-health'],
     queryFn: fetchApiHealth,
@@ -30,10 +32,12 @@ export default function HomePage() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div className="space-y-1">
           <h1 className="text-2xl md:text-3xl font-semibold tracking-tight text-[var(--color-text-primary)]">
-            Welcome to Dental CRM
+            Welcome, {user?.name ?? 'Doctor'}
           </h1>
           <p className="text-sm md:text-base text-[var(--color-text-secondary)]">
-            Foundation shell ready for phone, chairside tablet, and desktop.
+            {clinic
+              ? `${clinic.name} · ${clinic.toothNumberingSystem} notation · ${clinic.currency} · ${clinic.timezone}`
+              : 'Foundation workspace ready for chairside and reception.'}
           </p>
         </div>
 
@@ -43,7 +47,10 @@ export default function HomePage() {
           ) : healthQuery.isError ? (
             <Badge tone="danger">API unreachable</Badge>
           ) : (
-            <Badge tone="success" icon={<CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />}>
+            <Badge
+              tone="success"
+              icon={<CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />}
+            >
               API healthy
             </Badge>
           )}
@@ -66,9 +73,9 @@ export default function HomePage() {
         </div>
       </div>
 
-      <AlertBanner tone="info" title="Phase 0: Foundation active">
-        Authentication, clinic onboarding, patients, odontogram, scheduling, and billing will be
-        enabled step by step in Phases 1–7.
+      <AlertBanner tone="info" title="Phase 2: Patients, Medical History & File Uploads active">
+        Patient directory, duplicate checks, allergy alerts, digital consent signatures, and S3 file
+        uploads are live. Odontogram and scheduling follow in Phases 3–4.
       </AlertBanner>
 
       {healthQuery.isPending ? (
@@ -82,67 +89,97 @@ export default function HomePage() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Calendar className="h-5 w-5 text-[var(--color-primary)]" aria-hidden="true" />
-                <span>Today&apos;s Schedule</span>
+                <ShieldCheck className="h-5 w-5 text-[var(--color-primary)]" aria-hidden="true" />
+                <span>Account Security</span>
               </CardTitle>
-              <CardDescription>Multi-chair day & week views</CardDescription>
+              <CardDescription>Two-factor authentication &amp; sessions</CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">
               <p className="text-sm text-[var(--color-text-secondary)]">
-                No appointments scheduled yet. Calendar and live chair queue arrive in Phase 4.
+                {user?.totpEnabled
+                  ? 'Two-factor authentication is active on your account.'
+                  : 'Protect your clinic login by turning on TOTP two-factor authentication.'}
               </p>
               <Button variant="secondary" asChild>
-                <Link href="/calendar">Open Calendar</Link>
+                <Link href="/settings?tab=security">
+                  {user?.totpEnabled ? 'Manage security' : 'Enable 2FA'}
+                </Link>
               </Button>
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Users className="h-5 w-5 text-[var(--color-primary)]" aria-hidden="true" />
-                <span>Patient Records &amp; Chart</span>
-              </CardTitle>
-              <CardDescription>Sticky alerts &amp; append-only odontogram</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <p className="text-sm text-[var(--color-text-secondary)]">
-                Patient profiles, allergy banners, and consent signing arrive in Phase 2, followed
-                by the interactive dental chart in Phase 3.
-              </p>
-              <Button variant="secondary" asChild>
-                <Link href="/patients">Open Patients</Link>
-              </Button>
-            </CardContent>
-          </Card>
+          {can('clinic:manage') || can('users:manage') ? (
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Settings className="h-5 w-5 text-[var(--color-primary)]" aria-hidden="true" />
+                  <span>Clinic &amp; Team Setup</span>
+                </CardTitle>
+                <CardDescription>
+                  {clinic?.settings.chairs?.length ?? 0} chairs configured
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <p className="text-sm text-[var(--color-text-secondary)]">
+                  Update tooth numbering, working hours, chairs, and staff role permissions.
+                </p>
+                <Button variant="secondary" asChild>
+                  <Link href="/settings">Open Settings</Link>
+                </Button>
+              </CardContent>
+            </Card>
+          ) : null}
 
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Sparkles className="h-5 w-5 text-[var(--color-primary)]" aria-hidden="true" />
-                <span>Design System Ready</span>
-              </CardTitle>
-              <CardDescription>Light &amp; dark tokens · WCAG 2.2 AA</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <p className="text-sm text-[var(--color-text-secondary)]">
-                Try toggling light and dark mode in the top bar, or resizing from 375 px phone to
-                desktop.
-              </p>
-              <Button variant="secondary" asChild>
-                <Link href="/settings">View Settings Shell</Link>
-              </Button>
-            </CardContent>
-          </Card>
+          {can('appointments:read') ? (
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Calendar className="h-5 w-5 text-[var(--color-primary)]" aria-hidden="true" />
+                  <span>Today&apos;s Schedule</span>
+                </CardTitle>
+                <CardDescription>Multi-chair day &amp; week views</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <p className="text-sm text-[var(--color-text-secondary)]">
+                  Calendar and live chair queue arrive in Phase 4.
+                </p>
+                <Button variant="secondary" asChild>
+                  <Link href="/calendar">Open Calendar</Link>
+                </Button>
+              </CardContent>
+            </Card>
+          ) : null}
+
+          {can('patients:read') ? (
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Users className="h-5 w-5 text-[var(--color-primary)]" aria-hidden="true" />
+                  <span>Patients &amp; Records</span>
+                </CardTitle>
+                <CardDescription>Directory, allergy alerts, consents &amp; files</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <p className="text-sm text-[var(--color-text-secondary)]">
+                  Search patients, review medical alerts, capture digital consents, and upload
+                  X-rays.
+                </p>
+                <Button variant="secondary" asChild>
+                  <Link href="/patients">Open Patients</Link>
+                </Button>
+              </CardContent>
+            </Card>
+          ) : null}
         </div>
       )}
 
       <EmptyState
-        title="No clinic activity yet"
-        description="Once Phase 1 authentication and onboarding are complete, you can sign in with demo staff accounts or set up your clinic."
+        icon={<Sparkles className="h-6 w-6" aria-hidden="true" />}
+        title="Ready for clinical workflows"
+        description="Your clinic authentication, multi-tenant data isolation, and role permissions are active."
         action={
           <Button asChild>
-            <Link href="/patients">Explore Patient Shell</Link>
+            <Link href="/settings">Review Clinic Settings</Link>
           </Button>
         }
       />

@@ -23,4 +23,63 @@ Base URL (via reverse proxy): `/api/v1` (or direct in dev: `http://localhost:400
 | `GET` | `/health` | Public | Liveness probe (`status`, `service`, `uptimeSec`, `timestamp`) |
 | `GET` | `/health/ready` | Public | Readiness probe checking PostgreSQL, Redis, and S3/MinIO connectivity |
 
-*(Subsequent phases will document Auth, Clinics, Patients, Dental Chart, Visits, Treatment Plans, Appointments, Billing, Clinic Operations, and Reports endpoints here, alongside Swagger at `/api/docs` in dev.)*
+---
+
+## Authentication & Sessions (Phase 1)
+
+| Method | Path | Auth | Description |
+|---|---|---|---|
+| `POST` | `/v1/auth/register` | Public | Create clinic + owner account + initial settings/chairs |
+| `POST` | `/v1/auth/login` | Public | Sign in with email + password (5-attempt lockout, optional `clinicSlug`, returns 2FA challenge if enabled) |
+| `POST` | `/v1/auth/2fa/verify` | Public | Complete 2FA sign-in with `challengeToken` and 6-digit TOTP code |
+| `POST` | `/v1/auth/refresh` | Public | Rotate refresh token (reads `httpOnly` cookie or body `refreshToken`) |
+| `POST` | `/v1/auth/logout` | Bearer | Revoke current session and clear refresh cookie |
+| `POST` | `/v1/auth/logout-all` | Bearer | Revoke all active sessions for the current user |
+| `GET` | `/v1/auth/me` | Bearer | Return current user, clinic profile, and role permissions |
+| `GET` | `/v1/auth/sessions` | Bearer | List active sessions for the current user |
+| `DELETE` | `/v1/auth/sessions/:id` | Bearer | Revoke a specific active session |
+| `POST` | `/v1/auth/2fa/setup` | Bearer | Generate encrypted TOTP secret, `otpauth://` URL, and QR data URL |
+| `POST` | `/v1/auth/2fa/enable` | Bearer | Verify 6-digit code and activate 2FA |
+| `POST` | `/v1/auth/2fa/disable` | Bearer | Verify current password + 6-digit code and disable 2FA |
+| `POST` | `/v1/auth/change-password` | Bearer | Change password and revoke all other sessions |
+| `POST` | `/v1/auth/forgot-password` | Public | Send 1-hour password reset email (Mailpit in dev) |
+| `POST` | `/v1/auth/reset-password` | Public | Reset password with token and revoke active sessions |
+
+---
+
+## Clinic Settings, Team & Audit Log (Phase 1)
+
+| Method | Path | Auth / Permission | Description |
+|---|---|---|---|
+| `GET` | `/v1/clinic` | Bearer | Read current clinic profile, tooth numbering system, chairs, and working hours |
+| `PATCH` | `/v1/clinic` | `clinic:manage` | Update clinic profile, preferences, chairs, and working hours |
+| `GET` | `/v1/users` | `users:manage` | List non-deleted clinic team members |
+| `GET` | `/v1/users/practitioners` | Bearer | List active staff summaries for chair/schedule assignment |
+| `POST` | `/v1/users` | `users:manage` | Add a team member with an assigned role |
+| `PATCH` | `/v1/users/:id` | `users:manage` | Update member name, role, or active status (protects last active owner) |
+| `DELETE` | `/v1/users/:id` | `users:manage` | Soft-delete member and revoke all active sessions |
+| `GET` | `/v1/audit-logs` | `audit:read` | Filterable clinic audit trail (`entity`, `action`, `userId`, `limit`, `offset`) |
+
+---
+
+## Patients, Medical History, Consents & Files (Phase 2)
+
+| Method | Path | Auth / Permission | Description |
+|---|---|---|---|
+| `GET` | `/v1/patients` | `patients:read` | Search patients by name, phone, or chart number, with tag and archive filters |
+| `GET` | `/v1/patients/check-duplicates` | `patients:read` | Detect duplicate patients by normalized phone digits or name + DOB |
+| `POST` | `/v1/patients` | `patients:write` | Create patient with auto-generated sequential `PT-xxxx` chart number |
+| `GET` | `/v1/patients/:id` | `patients:read` | Fetch patient overview with allergy/consult alert flags (logged to `audit_log`) |
+| `PATCH` | `/v1/patients/:id` | `patients:write` | Update patient demographics, contacts, tags, and notes |
+| `POST` | `/v1/patients/:id/archive` | `patients:archive` | Soft-delete/archive patient record |
+| `POST` | `/v1/patients/:id/restore` | `patients:archive` | Restore archived patient record |
+| `GET` | `/v1/patients/:id/medical-history` | `patients:read` | Read current medical history & allergies snapshot |
+| `PUT` | `/v1/patients/:id/medical-history` | `patients:write` | Update medical history and append immutable revision entry |
+| `GET` | `/v1/patients/:id/medical-history/revisions` | `patients:read` | List medical history change log (who updated what and when) |
+| `GET` | `/v1/patients/:id/consents` | `patients:read` | List signed digital consents |
+| `POST` | `/v1/patients/:id/consents` | `patients:write` | Capture digital consent with drawn signature stored in MinIO/S3 |
+| `GET` | `/v1/patients/:id/export` | `patients:read` | Export patient profile, medical history, consents, and file metadata as JSON |
+| `GET` | `/v1/patients/:patientId/files` | `patients:read` | List patient X-rays, photos, documents, and consent signatures |
+| `POST` | `/v1/files/upload` | `patients:write` | Multipart upload (JPG, PNG, WebP, PDF up to 25 MB) to MinIO/S3 |
+| `GET` | `/v1/files/:id/content` | `patients:read` | Authenticated file stream from MinIO/S3 (logged to `audit_log`) |
+| `DELETE` | `/v1/files/:id` | `patients:write` | Soft-delete file record |

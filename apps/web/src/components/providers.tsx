@@ -3,6 +3,7 @@
 import * as React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AlertBanner, ToastProvider } from '@dental-crm/ui';
+import { AuthProvider } from '@/lib/auth';
 
 export type ThemeMode = 'light' | 'dark' | 'system';
 
@@ -98,7 +99,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
               </AlertBanner>
             </div>
           ) : null}
-          {children}
+          <AuthProvider>{children}</AuthProvider>
         </ToastProvider>
       </ThemeContext.Provider>
     </QueryClientProvider>

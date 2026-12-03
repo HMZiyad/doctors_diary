@@ -11,6 +11,7 @@ import {
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
+import type { ClinicSettings } from '@dental-crm/shared';
 
 export const userRoleEnum = pgEnum('user_role', [
   'owner',
@@ -36,13 +37,7 @@ export const auditActionEnum = pgEnum('audit_action', [
   'logout',
 ]);
 
-export interface ClinicSettingsJson {
-  workingHours?: Record<string, { open: string; close: string; closed?: boolean }>;
-  chairs?: Array<{ id: string; name: string; defaultDentistId?: string }>;
-  dateFormat?: string;
-  locale?: string;
-  onboardingCompleted?: boolean;
-}
+export type ClinicSettingsJson = ClinicSettings;
 
 export const clinics = pgTable(
   'clinics',
@@ -93,6 +88,51 @@ export const users = pgTable(
   ],
 );
 
+export const userSessions = pgTable(
+  'user_sessions',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    clinicId: uuid('clinic_id')
+      .notNull()
+      .references(() => clinics.id, { onDelete: 'restrict' }),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    refreshTokenHash: varchar('refresh_token_hash', { length: 128 }).notNull(),
+    userAgent: text('user_agent'),
+    ip: varchar('ip', { length: 64 }),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    lastUsedAt: timestamp('last_used_at', { withTimezone: true }).notNull().defaultNow(),
+    revokedAt: timestamp('revoked_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index('user_sessions_clinic_user_idx').on(table.clinicId, table.userId),
+    index('user_sessions_token_hash_idx').on(table.refreshTokenHash),
+  ],
+);
+
+export const passwordResetTokens = pgTable(
+  'password_reset_tokens',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    clinicId: uuid('clinic_id')
+      .notNull()
+      .references(() => clinics.id, { onDelete: 'restrict' }),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    tokenHash: varchar('token_hash', { length: 128 }).notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    usedAt: timestamp('used_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('password_reset_tokens_hash_uq').on(table.tokenHash),
+    index('password_reset_tokens_clinic_user_idx').on(table.clinicId, table.userId),
+  ],
+);
+
 export const auditLog = pgTable(
   'audit_log',
   {
@@ -119,4 +159,6 @@ export const auditLog = pgTable(
 
 export type ClinicRow = typeof clinics.$inferSelect;
 export type UserRow = typeof users.$inferSelect;
+export type UserSessionRow = typeof userSessions.$inferSelect;
+export type PasswordResetTokenRow = typeof passwordResetTokens.$inferSelect;
 export type AuditLogRow = typeof auditLog.$inferSelect;

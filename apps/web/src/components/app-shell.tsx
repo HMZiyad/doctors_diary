@@ -2,14 +2,16 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import {
+  AlertTriangle,
   BarChart3,
   Bell,
   Building2,
   Calendar,
   CreditCard,
   Home,
+  LogOut,
   Menu,
   Moon,
   MoreHorizontal,
@@ -17,9 +19,13 @@ import {
   Search,
   Settings,
   Sun,
+  UserPlus,
   Users,
 } from 'lucide-react';
-import { Button, ResponsiveSheet, cn, useToast } from '@dental-crm/ui';
+import type { PatientSummary, Permission } from '@dental-crm/shared';
+import { Badge, Button, Input, ResponsiveSheet, Skeleton, cn, useToast } from '@dental-crm/ui';
+import { patientsApi } from '@/lib/api';
+import { isPublicAuthPath, useAuth } from '@/lib/auth';
 import { useTheme } from './providers';
 
 interface NavItem {
@@ -27,30 +33,92 @@ interface NavItem {
   label: string;
   shortLabel: string;
   icon: React.ComponentType<{ className?: string; 'aria-hidden'?: boolean }>;
+  requiredAnyPermissions?: readonly Permission[];
 }
 
 const NAV_ITEMS: readonly NavItem[] = [
   { href: '/', label: 'Home', shortLabel: 'Home', icon: Home },
-  { href: '/calendar', label: 'Calendar', shortLabel: 'Calendar', icon: Calendar },
-  { href: '/patients', label: 'Patients', shortLabel: 'Patients', icon: Users },
-  { href: '/billing', label: 'Billing', shortLabel: 'Billing', icon: CreditCard },
-  { href: '/clinic', label: 'Clinic', shortLabel: 'Clinic', icon: Building2 },
-  { href: '/reports', label: 'Reports', shortLabel: 'Reports', icon: BarChart3 },
+  {
+    href: '/calendar',
+    label: 'Calendar',
+    shortLabel: 'Calendar',
+    icon: Calendar,
+    requiredAnyPermissions: ['appointments:read'],
+  },
+  {
+    href: '/patients',
+    label: 'Patients',
+    shortLabel: 'Patients',
+    icon: Users,
+    requiredAnyPermissions: ['patients:read'],
+  },
+  {
+    href: '/billing',
+    label: 'Billing',
+    shortLabel: 'Billing',
+    icon: CreditCard,
+    requiredAnyPermissions: ['billing:read'],
+  },
+  {
+    href: '/clinic',
+    label: 'Clinic',
+    shortLabel: 'Clinic',
+    icon: Building2,
+    requiredAnyPermissions: ['inventory:read', 'expenses:read'],
+  },
+  {
+    href: '/reports',
+    label: 'Reports',
+    shortLabel: 'Reports',
+    icon: BarChart3,
+    requiredAnyPermissions: ['reports:financial', 'reports:clinical'],
+  },
   { href: '/settings', label: 'Settings', shortLabel: 'Settings', icon: Settings },
 ];
 
-const PHONE_PRIMARY_ITEMS = NAV_ITEMS.slice(0, 4);
-const PHONE_MORE_ITEMS = NAV_ITEMS.slice(4);
-
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
   const { resolvedTheme, setTheme } = useTheme();
   const { toast } = useToast();
+  const { status, user, clinic, can, logout } = useAuth();
   const [railExpanded, setRailExpanded] = React.useState(false);
   const [moreOpen, setMoreOpen] = React.useState(false);
   const [searchOpen, setSearchOpen] = React.useState(false);
+  const [quickActionsOpen, setQuickActionsOpen] = React.useState(false);
+  const [searchQuery, setSearchQuery] = React.useState('');
+  const [searchResults, setSearchResults] = React.useState<PatientSummary[]>([]);
+  const [searchLoading, setSearchLoading] = React.useState(false);
+
+  const onAuthRoute = isPublicAuthPath(pathname);
 
   React.useEffect(() => {
+    if (!searchOpen || !can('patients:read')) return;
+    const trimmed = searchQuery.trim();
+    if (trimmed.length === 0) {
+      setSearchResults([]);
+      return;
+    }
+    let active = true;
+    const timer = setTimeout(async () => {
+      setSearchLoading(true);
+      try {
+        const res = await patientsApi.list({ query: trimmed, limit: 8 });
+        if (active) setSearchResults(res.items);
+      } catch {
+        if (active) setSearchResults([]);
+      } finally {
+        if (active) setSearchLoading(false);
+      }
+    }, 200);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [searchOpen, searchQuery, can]);
+
+  React.useEffect(() => {
+    if (onAuthRoute || status !== 'authenticated') return;
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
@@ -59,7 +127,51 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  }, [onAuthRoute, status]);
+
+  if (onAuthRoute) {
+    return (
+      <div className="min-h-dvh bg-[var(--color-bg)] text-[var(--color-text-primary)] flex flex-col">
+        <div className="fixed top-3 right-3 z-30">
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={resolvedTheme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+            onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
+          >
+            {resolvedTheme === 'dark' ? (
+              <Sun className="h-5 w-5" aria-hidden="true" />
+            ) : (
+              <Moon className="h-5 w-5" aria-hidden="true" />
+            )}
+          </Button>
+        </div>
+        <main id="main-content" className="flex-1 flex items-center justify-center p-4 md:p-8">
+          {children}
+        </main>
+      </div>
+    );
+  }
+
+  if (status !== 'authenticated' || !user) {
+    return (
+      <div
+        aria-busy="true"
+        className="min-h-dvh bg-[var(--color-bg)] text-[var(--color-text-primary)] flex items-center justify-center p-6"
+      >
+        <div className="w-full max-w-md space-y-4">
+          <Skeleton className="h-8 w-48" />
+          <Skeleton className="h-32 w-full" />
+        </div>
+      </div>
+    );
+  }
+
+  const visibleNavItems = NAV_ITEMS.filter(
+    (item) => !item.requiredAnyPermissions || item.requiredAnyPermissions.some((p) => can(p)),
+  );
+  const phonePrimaryItems = visibleNavItems.slice(0, 4);
+  const phoneMoreItems = visibleNavItems.slice(4);
 
   const toggleTheme = () => {
     const next = resolvedTheme === 'dark' ? 'light' : 'dark';
@@ -70,8 +182,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     });
   };
 
-  const isActive = (href: string) =>
-    href === '/' ? pathname === '/' : pathname.startsWith(href);
+  const isActive = (href: string) => (href === '/' ? pathname === '/' : pathname.startsWith(href));
 
   return (
     <div className="min-h-dvh flex flex-col md:flex-row bg-[var(--color-bg)] text-[var(--color-text-primary)]">
@@ -89,29 +200,29 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         className={cn(
           'hidden md:flex flex-col shrink-0 border-r border-[var(--color-border)] bg-[var(--color-surface)]',
           'transition-[width] duration-[var(--duration-normal)] ease-[var(--ease-out)]',
-          railExpanded ? 'w-56' : 'w-20 lg:w-60',
+          railExpanded ? 'w-56' : 'w-20 lg:w-64',
         )}
       >
         <div className="h-16 px-4 flex items-center justify-between border-b border-[var(--color-border)]">
           <Link
             href="/"
             aria-label="Dental CRM Home"
-            className="flex items-center gap-2.5 font-semibold text-[var(--color-text-primary)] min-h-[44px]"
+            className="flex items-center gap-2.5 font-semibold text-[var(--color-text-primary)] min-h-[44px] min-w-0"
           >
             <span
               className="h-9 w-9 rounded-[var(--radius-control)] bg-[var(--color-primary-dark)] dark:bg-[var(--color-primary)] text-white dark:text-[#0b1820] flex items-center justify-center font-bold shrink-0"
               aria-hidden="true"
             >
-              D
+              {(clinic?.name?.[0] ?? 'D').toUpperCase()}
             </span>
             <span className={cn('truncate', !railExpanded && 'hidden lg:inline')}>
-              Dental CRM
+              {clinic?.name ?? 'Dental CRM'}
             </span>
           </Link>
           <Button
             variant="ghost"
             size="icon"
-            className="lg:hidden"
+            className="lg:hidden shrink-0"
             aria-label={railExpanded ? 'Collapse navigation rail' : 'Expand navigation rail'}
             onClick={() => setRailExpanded((v) => !v)}
           >
@@ -120,7 +231,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
 
         <nav className="flex-1 p-3 flex flex-col gap-1" aria-label="Sidebar">
-          {NAV_ITEMS.map((item) => {
+          {visibleNavItems.map((item) => {
             const Icon = item.icon;
             const active = isActive(item.href);
             return (
@@ -146,10 +257,29 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           })}
         </nav>
 
-        <div className="p-3 border-t border-[var(--color-border)] text-xs text-[var(--color-text-secondary)]">
-          <div className={cn('px-2 py-1', !railExpanded && 'md:hidden lg:block')}>
-            Phase 0 · App Shell
+        <div className="p-3 border-t border-[var(--color-border)] space-y-2">
+          <div className={cn('px-2 space-y-1', !railExpanded && 'md:hidden lg:block')}>
+            <p className="text-sm font-medium text-[var(--color-text-primary)] truncate">
+              {user.name}
+            </p>
+            <div className="flex items-center gap-2">
+              <Badge tone="info" className="capitalize">
+                {user.role}
+              </Badge>
+            </div>
           </div>
+          <Button
+            variant="ghost"
+            className={cn(
+              'w-full justify-start',
+              !railExpanded && 'md:justify-center lg:justify-start',
+            )}
+            aria-label="Sign out"
+            onClick={() => void logout()}
+          >
+            <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span className={cn(!railExpanded && 'md:hidden lg:inline')}>Sign out</span>
+          </Button>
         </div>
       </aside>
 
@@ -157,18 +287,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Top bar */}
         <header className="sticky top-0 z-30 h-16 px-4 md:px-6 lg:px-8 border-b border-[var(--color-border)] bg-[var(--color-surface)]/95 backdrop-blur flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2 md:hidden">
+          <div className="flex items-center gap-2 md:hidden min-w-0">
             <Link
               href="/"
-              className="flex items-center gap-2 font-semibold text-[var(--color-text-primary)] min-h-[44px]"
+              className="flex items-center gap-2 font-semibold text-[var(--color-text-primary)] min-h-[44px] min-w-0"
             >
               <span
-                className="h-8 w-8 rounded-[var(--radius-control)] bg-[var(--color-primary-dark)] dark:bg-[var(--color-primary)] text-white dark:text-[#0b1820] flex items-center justify-center font-bold"
+                className="h-8 w-8 rounded-[var(--radius-control)] bg-[var(--color-primary-dark)] dark:bg-[var(--color-primary)] text-white dark:text-[#0b1820] flex items-center justify-center font-bold shrink-0"
                 aria-hidden="true"
               >
-                D
+                {(clinic?.name?.[0] ?? 'D').toUpperCase()}
               </span>
-              <span>Dental CRM</span>
+              <span className="truncate">{clinic?.name ?? 'Dental CRM'}</span>
             </Link>
           </div>
 
@@ -203,12 +333,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               variant="ghost"
               size="icon"
               aria-label="Quick actions"
-              onClick={() =>
-                toast({
-                  title: 'Quick actions ready in Phase 2+',
-                  description: 'New patient, appointment, and payment shortcuts will live here.',
-                })
-              }
+              onClick={() => setQuickActionsOpen(true)}
             >
               <Plus className="h-5 w-5" aria-hidden="true" />
             </Button>
@@ -241,6 +366,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <Moon className="h-5 w-5" aria-hidden="true" />
               )}
             </Button>
+
+            <Button
+              variant="ghost"
+              size="icon"
+              className="md:hidden"
+              aria-label="Sign out"
+              onClick={() => void logout()}
+            >
+              <LogOut className="h-5 w-5" aria-hidden="true" />
+            </Button>
           </div>
         </header>
 
@@ -260,7 +395,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         className="md:hidden fixed inset-x-0 bottom-0 z-40 border-t border-[var(--color-border)] bg-[var(--color-surface)] pb-[env(safe-area-inset-bottom)]"
       >
         <ul className="grid grid-cols-5">
-          {PHONE_PRIMARY_ITEMS.map((item) => {
+          {phonePrimaryItems.map((item) => {
             const Icon = item.icon;
             const active = isActive(item.href);
             return (
@@ -282,17 +417,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </li>
             );
           })}
-          <li>
-            <button
-              type="button"
-              onClick={() => setMoreOpen(true)}
-              aria-expanded={moreOpen}
-              className="w-full min-h-[56px] flex flex-col items-center justify-center gap-1 text-xs font-medium text-[var(--color-text-secondary)] focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[var(--color-focus-ring)]"
-            >
-              <MoreHorizontal className="h-5 w-5" aria-hidden="true" />
-              <span>More</span>
-            </button>
-          </li>
+          {phoneMoreItems.length > 0 ? (
+            <li>
+              <button
+                type="button"
+                onClick={() => setMoreOpen(true)}
+                aria-expanded={moreOpen}
+                className="w-full min-h-[56px] flex flex-col items-center justify-center gap-1 text-xs font-medium text-[var(--color-text-secondary)] focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[var(--color-focus-ring)]"
+              >
+                <MoreHorizontal className="h-5 w-5" aria-hidden="true" />
+                <span>More</span>
+              </button>
+            </li>
+          ) : null}
         </ul>
       </nav>
 
@@ -301,10 +438,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         open={moreOpen}
         onOpenChange={setMoreOpen}
         title="More sections"
-        description="Clinic operations, reports, and settings"
+        description={`${user.name} (${user.role})`}
       >
         <div className="flex flex-col gap-2">
-          {PHONE_MORE_ITEMS.map((item) => {
+          {phoneMoreItems.map((item) => {
             const Icon = item.icon;
             const active = isActive(item.href);
             return (
@@ -324,21 +461,118 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </Link>
             );
           })}
+          <Button
+            variant="secondary"
+            className="mt-2 justify-start"
+            onClick={() => {
+              setMoreOpen(false);
+              void logout();
+            }}
+          >
+            <LogOut className="h-4 w-4" aria-hidden="true" />
+            <span>Sign out</span>
+          </Button>
+        </div>
+      </ResponsiveSheet>
+
+      {/* Quick Actions Sheet */}
+      <ResponsiveSheet
+        open={quickActionsOpen}
+        onOpenChange={setQuickActionsOpen}
+        desktopMode="dialog"
+        title="Quick actions"
+        description="Start a common task in one tap."
+      >
+        <div className="flex flex-col gap-2">
+          {can('patients:write') ? (
+            <Button
+              className="justify-start"
+              onClick={() => {
+                setQuickActionsOpen(false);
+                router.push('/patients?new=1');
+              }}
+            >
+              <UserPlus className="h-4 w-4" aria-hidden="true" />
+              <span>New patient</span>
+            </Button>
+          ) : (
+            <p className="text-sm text-[var(--color-text-secondary)]">
+              No quick creation shortcuts are available for your role yet.
+            </p>
+          )}
         </div>
       </ResponsiveSheet>
 
       {/* Global Search Sheet */}
       <ResponsiveSheet
         open={searchOpen}
-        onOpenChange={setSearchOpen}
+        onOpenChange={(open) => {
+          setSearchOpen(open);
+          if (!open) {
+            setSearchQuery('');
+            setSearchResults([]);
+          }
+        }}
         desktopMode="dialog"
         title="Quick search"
-        description="Find patients, appointments, or invoices (coming in Phase 2)."
+        description="Search patients by name, phone number, or chart ID."
       >
-        <p className="text-sm text-[var(--color-text-secondary)]">
-          Global predictive search across patient names, phone numbers, and chart IDs will be
-          enabled once the Patient module is added in Phase 2.
-        </p>
+        {can('patients:read') ? (
+          <div className="space-y-4">
+            <Input
+              autoFocus
+              type="search"
+              aria-label="Search patients"
+              placeholder="Type a name, phone, or PT-1001…"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+            {searchLoading ? (
+              <Skeleton className="h-20 w-full" />
+            ) : searchQuery.trim().length === 0 ? (
+              <p className="text-sm text-[var(--color-text-secondary)]">
+                Start typing to jump straight to a patient record.
+              </p>
+            ) : searchResults.length === 0 ? (
+              <p className="text-sm text-[var(--color-text-secondary)]">
+                No patients match &ldquo;{searchQuery.trim()}&rdquo;.
+              </p>
+            ) : (
+              <ul className="divide-y divide-[var(--color-border)] rounded-[var(--radius-control)] border border-[var(--color-border)]">
+                {searchResults.map((p) => (
+                  <li key={p.id}>
+                    <Link
+                      href={`/patients/${p.id}`}
+                      onClick={() => setSearchOpen(false)}
+                      className="flex items-center justify-between gap-3 px-3.5 py-3 min-h-[48px] hover:bg-[var(--color-surface-subtle)]"
+                    >
+                      <div className="min-w-0">
+                        <div className="font-medium text-sm text-[var(--color-text-primary)] truncate">
+                          {p.name}
+                        </div>
+                        <div className="text-xs text-[var(--color-text-secondary)]">
+                          {p.chartNumber} · {p.phone}
+                        </div>
+                      </div>
+                      {p.allergies.length > 0 ? (
+                        <Badge
+                          tone="danger"
+                          icon={<AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />}
+                        >
+                          Allergy
+                        </Badge>
+                      ) : null}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        ) : (
+          <p className="text-sm text-[var(--color-text-secondary)]">
+            Patient search requires patient directory access.
+          </p>
+        )}
       </ResponsiveSheet>
     </div>
   );

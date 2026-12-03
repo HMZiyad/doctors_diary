@@ -7,8 +7,7 @@ import * as schema from './schema';
 
 export type AppDatabase = NodePgDatabase<typeof schema>;
 
-const UUID_REGEX =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 @Injectable()
 export class DbService implements OnModuleDestroy {
@@ -41,6 +40,15 @@ export class DbService implements OnModuleDestroy {
       await tx.execute(sql`SELECT set_config('app.current_clinic_id', ${clinicId}, true)`);
       return fn(tx as unknown as AppDatabase);
     });
+  }
+
+  /**
+   * Pre-authentication transaction helper for global lookups (login by email,
+   * clinic onboarding registration, refresh-token or reset-token resolution)
+   * before a clinicId is known. Never use for tenant-scoped business queries.
+   */
+  async withSystemAuth<T>(fn: (tx: AppDatabase) => Promise<T>): Promise<T> {
+    return this.db.transaction(async (tx) => fn(tx as unknown as AppDatabase));
   }
 
   async ping(): Promise<boolean> {

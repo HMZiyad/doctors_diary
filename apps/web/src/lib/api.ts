@@ -1,3 +1,44 @@
+import type {
+  ApiErrorShape,
+  AuditLogListResponse,
+  AuditLogQueryInput,
+  AuthSessionItem,
+  AuthSuccessResponse,
+  AuthUser,
+  ChangePasswordInput,
+  ClinicProfile,
+  ConsentRecord,
+  CreateConsentInput,
+  CreatePatientInput,
+  CreateUserInput,
+  Disable2faInput,
+  DuplicateCheckQuery,
+  DuplicatePatientMatch,
+  Enable2faInput,
+  FileKind,
+  ForgotPasswordInput,
+  LoginInput,
+  LoginResponse,
+  MedicalHistoryRecord,
+  MedicalHistoryRevision,
+  PatientDetail,
+  PatientFileRecord,
+  PatientListResponse,
+  PatientQueryInput,
+  Permission,
+  PractitionerSummary,
+  RegisterClinicInput,
+  ResetPasswordInput,
+  TeamMember,
+  TwoFactorSetupResponse,
+  UpdateClinicInput,
+  UpdatePatientInput,
+  UpdateUserInput,
+  UpsertMedicalHistoryInput,
+  UserRole,
+  Verify2faInput,
+} from '@dental-crm/shared';
+
 export function getApiBaseUrl(): string {
   if (typeof window !== 'undefined') {
     return process.env.NEXT_PUBLIC_API_URL ?? '/api';
@@ -12,6 +53,125 @@ export interface ApiHealthResponse {
   timestamp: string;
 }
 
+export class ApiClientError extends Error {
+  constructor(
+    public readonly statusCode: number,
+    public readonly code: string,
+    message: string,
+    public readonly details?: unknown[],
+  ) {
+    super(message);
+    this.name = 'ApiClientError';
+  }
+}
+
+let currentAccessToken: string | null = null;
+let refreshPromise: Promise<AuthSuccessResponse | null> | null = null;
+let onAuthUpdated: ((data: AuthSuccessResponse | null) => void) | null = null;
+
+export function setAccessToken(token: string | null): void {
+  currentAccessToken = token;
+}
+
+export function getAccessToken(): string | null {
+  return currentAccessToken;
+}
+
+export function registerAuthSyncHandler(handler: (data: AuthSuccessResponse | null) => void): void {
+  onAuthUpdated = handler;
+}
+
+async function parseErrorResponse(res: Response): Promise<ApiClientError> {
+  try {
+    const body = (await res.json()) as Partial<ApiErrorShape>;
+    return new ApiClientError(
+      body.statusCode ?? res.status,
+      body.code ?? 'INTERNAL_ERROR',
+      body.message ?? `Request failed (${res.status})`,
+      body.details,
+    );
+  } catch {
+    return new ApiClientError(
+      res.status,
+      'INTERNAL_ERROR',
+      'Could not reach the server properly. Please try again.',
+    );
+  }
+}
+
+export async function refreshAuthSession(): Promise<AuthSuccessResponse | null> {
+  if (refreshPromise) {
+    return refreshPromise;
+  }
+
+  refreshPromise = (async () => {
+    try {
+      const res = await fetch(`${getApiBaseUrl()}/v1/auth/refresh`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({}),
+      });
+      if (!res.ok) {
+        setAccessToken(null);
+        onAuthUpdated?.(null);
+        return null;
+      }
+      const data = (await res.json()) as AuthSuccessResponse;
+      setAccessToken(data.accessToken);
+      onAuthUpdated?.(data);
+      return data;
+    } catch {
+      return null;
+    } finally {
+      refreshPromise = null;
+    }
+  })();
+
+  return refreshPromise;
+}
+
+interface RequestOptions {
+  method?: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
+  body?: unknown;
+  skipAuthRefresh?: boolean;
+}
+
+export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  const { method = 'GET', body, skipAuthRefresh = false } = options;
+
+  const makeFetch = (token: string | null) =>
+    fetch(`${getApiBaseUrl()}${path}`, {
+      method,
+      credentials: 'include',
+      cache: 'no-store',
+      headers: {
+        ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+    });
+
+  let res = await makeFetch(currentAccessToken);
+
+  if (res.status === 401 && !skipAuthRefresh) {
+    const refreshed = await refreshAuthSession();
+    if (refreshed?.accessToken) {
+      res = await makeFetch(refreshed.accessToken);
+    }
+  }
+
+  if (!res.ok) {
+    throw await parseErrorResponse(res);
+  }
+
+  if (res.status === 204) {
+    return undefined as T;
+  }
+
+  return (await res.json()) as T;
+}
+
 export async function fetchApiHealth(): Promise<ApiHealthResponse> {
   const base = getApiBaseUrl();
   const res = await fetch(`${base}/health`, { cache: 'no-store' });
@@ -20,3 +180,202 @@ export async function fetchApiHealth(): Promise<ApiHealthResponse> {
   }
   return (await res.json()) as ApiHealthResponse;
 }
+
+export interface MeResponse {
+  user: AuthUser;
+  clinic: ClinicProfile;
+  permissions: readonly Permission[];
+}
+
+export const authApi = {
+  register: (input: RegisterClinicInput) =>
+    apiRequest<AuthSuccessResponse>('/v1/auth/register', {
+      method: 'POST',
+      body: input,
+      skipAuthRefresh: true,
+    }),
+  login: (input: LoginInput) =>
+    apiRequest<LoginResponse>('/v1/auth/login', {
+      method: 'POST',
+      body: input,
+      skipAuthRefresh: true,
+    }),
+  verify2fa: (input: Verify2faInput) =>
+    apiRequest<AuthSuccessResponse>('/v1/auth/2fa/verify', {
+      method: 'POST',
+      body: input,
+      skipAuthRefresh: true,
+    }),
+  logout: async (): Promise<void> => {
+    await apiRequest<unknown>('/v1/auth/logout', { method: 'POST', skipAuthRefresh: true });
+  },
+  logoutAll: async (): Promise<void> => {
+    await apiRequest<unknown>('/v1/auth/logout-all', { method: 'POST' });
+  },
+  me: () => apiRequest<MeResponse>('/v1/auth/me'),
+  listSessions: () => apiRequest<AuthSessionItem[]>('/v1/auth/sessions'),
+  revokeSession: async (id: string): Promise<void> => {
+    await apiRequest<unknown>(`/v1/auth/sessions/${id}`, { method: 'DELETE' });
+  },
+  setup2fa: () => apiRequest<TwoFactorSetupResponse>('/v1/auth/2fa/setup', { method: 'POST' }),
+  enable2fa: (input: Enable2faInput) =>
+    apiRequest<{ totpEnabled: true }>('/v1/auth/2fa/enable', { method: 'POST', body: input }),
+  disable2fa: (input: Disable2faInput) =>
+    apiRequest<{ totpEnabled: false }>('/v1/auth/2fa/disable', { method: 'POST', body: input }),
+  changePassword: (input: ChangePasswordInput) =>
+    apiRequest<{ ok: true }>('/v1/auth/change-password', { method: 'POST', body: input }),
+  forgotPassword: (input: ForgotPasswordInput) =>
+    apiRequest<{ ok: true; message: string }>('/v1/auth/forgot-password', {
+      method: 'POST',
+      body: input,
+      skipAuthRefresh: true,
+    }),
+  resetPassword: (input: ResetPasswordInput) =>
+    apiRequest<{ ok: true; message: string }>('/v1/auth/reset-password', {
+      method: 'POST',
+      body: input,
+      skipAuthRefresh: true,
+    }),
+};
+
+export const clinicApi = {
+  getClinic: () => apiRequest<ClinicProfile>('/v1/clinic'),
+  updateClinic: (input: UpdateClinicInput) =>
+    apiRequest<ClinicProfile>('/v1/clinic', { method: 'PATCH', body: input }),
+};
+
+export const usersApi = {
+  listUsers: () => apiRequest<TeamMember[]>('/v1/users'),
+  listPractitioners: () => apiRequest<PractitionerSummary[]>('/v1/users/practitioners'),
+  createUser: (input: CreateUserInput) =>
+    apiRequest<TeamMember>('/v1/users', { method: 'POST', body: input }),
+  updateUser: (id: string, input: UpdateUserInput) =>
+    apiRequest<TeamMember>(`/v1/users/${id}`, { method: 'PATCH', body: input }),
+  deleteUser: async (id: string): Promise<void> => {
+    await apiRequest<unknown>(`/v1/users/${id}`, { method: 'DELETE' });
+  },
+};
+
+export const auditApi = {
+  listAuditLogs: (query: Partial<AuditLogQueryInput> = {}) => {
+    const params = new URLSearchParams();
+    if (query.entity) params.set('entity', query.entity);
+    if (query.action) params.set('action', query.action);
+    if (query.userId) params.set('userId', query.userId);
+    if (query.limit !== undefined) params.set('limit', String(query.limit));
+    if (query.offset !== undefined) params.set('offset', String(query.offset));
+    const qs = params.toString();
+    return apiRequest<AuditLogListResponse>(`/v1/audit-logs${qs ? `?${qs}` : ''}`);
+  },
+};
+
+export const patientsApi = {
+  list: (query: Partial<PatientQueryInput> = {}) => {
+    const params = new URLSearchParams();
+    if (query.query) params.set('query', query.query);
+    if (query.tag) params.set('tag', query.tag);
+    if (query.includeArchived !== undefined) {
+      params.set('includeArchived', String(query.includeArchived));
+    }
+    if (query.limit !== undefined) params.set('limit', String(query.limit));
+    if (query.offset !== undefined) params.set('offset', String(query.offset));
+    const qs = params.toString();
+    return apiRequest<PatientListResponse>(`/v1/patients${qs ? `?${qs}` : ''}`);
+  },
+  checkDuplicates: (query: DuplicateCheckQuery) => {
+    const params = new URLSearchParams();
+    if (query.phone) params.set('phone', query.phone);
+    if (query.name) params.set('name', query.name);
+    if (query.dob) params.set('dob', query.dob);
+    if (query.excludeId) params.set('excludeId', query.excludeId);
+    return apiRequest<DuplicatePatientMatch[]>(
+      `/v1/patients/check-duplicates?${params.toString()}`,
+    );
+  },
+  create: (input: CreatePatientInput) =>
+    apiRequest<PatientDetail>('/v1/patients', { method: 'POST', body: input }),
+  get: (id: string) => apiRequest<PatientDetail>(`/v1/patients/${id}`),
+  update: (id: string, input: UpdatePatientInput) =>
+    apiRequest<PatientDetail>(`/v1/patients/${id}`, { method: 'PATCH', body: input }),
+  archive: (id: string) =>
+    apiRequest<PatientDetail>(`/v1/patients/${id}/archive`, { method: 'POST' }),
+  restore: (id: string) =>
+    apiRequest<PatientDetail>(`/v1/patients/${id}/restore`, { method: 'POST' }),
+  getMedicalHistory: (id: string) =>
+    apiRequest<MedicalHistoryRecord | null>(`/v1/patients/${id}/medical-history`),
+  upsertMedicalHistory: (id: string, input: UpsertMedicalHistoryInput) =>
+    apiRequest<MedicalHistoryRecord>(`/v1/patients/${id}/medical-history`, {
+      method: 'PUT',
+      body: input,
+    }),
+  listMedicalHistoryRevisions: (id: string) =>
+    apiRequest<MedicalHistoryRevision[]>(`/v1/patients/${id}/medical-history/revisions`),
+  listConsents: (id: string) => apiRequest<ConsentRecord[]>(`/v1/patients/${id}/consents`),
+  createConsent: (id: string, input: CreateConsentInput) =>
+    apiRequest<ConsentRecord>(`/v1/patients/${id}/consents`, { method: 'POST', body: input }),
+  exportPatient: (id: string) => apiRequest<Record<string, unknown>>(`/v1/patients/${id}/export`),
+};
+
+async function fetchAuthorizedWithRefresh(url: string, init: RequestInit): Promise<Response> {
+  const send = (token: string | null) =>
+    fetch(url, {
+      ...init,
+      credentials: 'include',
+      headers: {
+        ...(init.headers ?? {}),
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+    });
+
+  let res = await send(currentAccessToken);
+  if (res.status === 401) {
+    const refreshed = await refreshAuthSession();
+    if (refreshed?.accessToken) {
+      res = await send(refreshed.accessToken);
+    }
+  }
+  return res;
+}
+
+export const filesApi = {
+  listPatientFiles: (patientId: string) =>
+    apiRequest<PatientFileRecord[]>(`/v1/patients/${patientId}/files`),
+  uploadFile: async (params: {
+    patientId: string;
+    kind: Exclude<FileKind, 'consent'>;
+    file: File;
+    notes?: string;
+  }): Promise<PatientFileRecord> => {
+    const formData = new FormData();
+    formData.append('patientId', params.patientId);
+    formData.append('kind', params.kind);
+    if (params.notes?.trim()) {
+      formData.append('notes', params.notes.trim());
+    }
+    formData.append('file', params.file);
+
+    const res = await fetchAuthorizedWithRefresh(`${getApiBaseUrl()}/v1/files/upload`, {
+      method: 'POST',
+      body: formData,
+    });
+    if (!res.ok) {
+      throw await parseErrorResponse(res);
+    }
+    return (await res.json()) as PatientFileRecord;
+  },
+  fetchFileBlobUrl: async (fileId: string): Promise<string> => {
+    const res = await fetchAuthorizedWithRefresh(`${getApiBaseUrl()}/v1/files/${fileId}/content`, {
+      method: 'GET',
+    });
+    if (!res.ok) {
+      throw await parseErrorResponse(res);
+    }
+    const blob = await res.blob();
+    return URL.createObjectURL(blob);
+  },
+  deleteFile: async (fileId: string): Promise<void> => {
+    await apiRequest<unknown>(`/v1/files/${fileId}`, { method: 'DELETE' });
+  },
+};
+
+export type { UserRole };

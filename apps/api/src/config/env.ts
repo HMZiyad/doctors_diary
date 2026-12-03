@@ -26,6 +26,8 @@ export const envSchema = z.object({
 
   SMTP_HOST: z.string().default('mailpit'),
   SMTP_PORT: z.coerce.number().int().default(1025),
+  SMTP_USER: z.string().optional(),
+  SMTP_PASSWORD: z.string().optional(),
   SMTP_FROM: z.string().email().default('noreply@dentalcrm.local'),
 });
 

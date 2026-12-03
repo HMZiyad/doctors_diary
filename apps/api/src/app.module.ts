@@ -1,9 +1,19 @@
 import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
 import { LoggerModule } from 'nestjs-pino';
-import { getEnv } from './config/env';
+import { JwtAuthGuard } from './common/auth/jwt-auth.guard';
+import { PermissionsGuard } from './common/auth/permissions.guard';
 import { RequestIdMiddleware } from './common/middleware/request-id.middleware';
+import { getEnv } from './config/env';
 import { DbModule } from './db/db.module';
+import { AuditModule } from './modules/audit/audit.module';
+import { AuthModule } from './modules/auth/auth.module';
+import { ClinicsModule } from './modules/clinics/clinics.module';
+import { FilesModule } from './modules/files/files.module';
 import { HealthModule } from './modules/health/health.module';
+import { PatientsModule } from './modules/patients/patients.module';
+import { StorageModule } from './modules/storage/storage.module';
+import { UsersModule } from './modules/users/users.module';
 
 @Module({
   imports: [
@@ -22,6 +32,8 @@ import { HealthModule } from './modules/health/health.module';
                 'req.body.newPassword',
                 'req.body.refreshToken',
                 'req.body.totpCode',
+                'req.body.code',
+                'req.body.token',
               ],
               censor: '[REDACTED]',
             },
@@ -37,7 +49,24 @@ import { HealthModule } from './modules/health/health.module';
       },
     }),
     DbModule,
+    StorageModule,
+    AuditModule,
     HealthModule,
+    AuthModule,
+    ClinicsModule,
+    UsersModule,
+    FilesModule,
+    PatientsModule,
+  ],
+  providers: [
+    {
+      provide: APP_GUARD,
+      useClass: JwtAuthGuard,
+    },
+    {
+      provide: APP_GUARD,
+      useClass: PermissionsGuard,
+    },
   ],
 })
 export class AppModule implements NestModule {
