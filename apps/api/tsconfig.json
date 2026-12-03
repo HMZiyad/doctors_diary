@@ -1,0 +1,9 @@
+{
+  "extends": "@dental-crm/config/tsconfig.nestjs.json",
+  "compilerOptions": {
+    "outDir": "./dist",
+    "rootDir": "./src",
+    "baseUrl": "./"
+  },
+  "include": ["src"]
+}
