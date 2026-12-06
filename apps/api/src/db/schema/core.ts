@@ -52,7 +52,7 @@ export const clinics = pgTable(
     toothNumberingSystem: toothNumberingSystemEnum('tooth_numbering_system')
       .notNull()
       .default('FDI'),
-    currency: varchar('currency', { length: 3 }).notNull().default('USD'),
+    currency: varchar('currency', { length: 3 }).notNull().default('BDT'),
     timezone: varchar('timezone', { length: 80 }).notNull().default('UTC'),
     settings: jsonb('settings').$type<ClinicSettingsJson>().notNull().default({}),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),

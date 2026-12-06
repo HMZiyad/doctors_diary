@@ -330,7 +330,7 @@ function PatientDetailInner() {
                       tone="warning"
                       icon={<CreditCard className="h-3.5 w-3.5" aria-hidden="true" />}
                     >
-                      Due: {formatMoney(patientBalanceDue, clinic?.currency ?? 'USD')}
+                      Due: {formatMoney(patientBalanceDue, clinic?.currency ?? 'BDT')}
                     </Badge>
                   </button>
                 ) : null}
@@ -646,7 +646,7 @@ function PatientDetailInner() {
                   </span>
                   {patientBalanceDue !== null ? (
                     <span className="text-xs font-semibold tabular-nums">
-                      Due: {formatMoney(patientBalanceDue, clinic?.currency ?? 'USD')}
+                      Due: {formatMoney(patientBalanceDue, clinic?.currency ?? 'BDT')}
                     </span>
                   ) : null}
                 </Button>
@@ -668,7 +668,7 @@ function PatientDetailInner() {
         <TreatmentPlansTab
           patientId={patient.id}
           patientName={patient.name}
-          currency={clinic?.currency ?? 'USD'}
+          currency={clinic?.currency ?? 'BDT'}
           numberingSystem={clinic?.toothNumberingSystem ?? 'FDI'}
           canWrite={canWritePlans}
           onScheduleItem={canWriteAppts ? openBookForPatient : undefined}
@@ -679,7 +679,7 @@ function PatientDetailInner() {
         <VisitsTab
           patientId={patient.id}
           patientName={patient.name}
-          currency={clinic?.currency ?? 'USD'}
+          currency={clinic?.currency ?? 'BDT'}
           numberingSystem={clinic?.toothNumberingSystem ?? 'FDI'}
           canWrite={canWriteVisits}
           canFinalize={canFinalizeVisits}
@@ -713,7 +713,7 @@ function PatientDetailInner() {
           patientName={patient.name}
           patientChartNumber={patient.chartNumber}
           clinicName={clinic?.name ?? 'Dental Clinic'}
-          currency={clinic?.currency ?? 'USD'}
+          currency={clinic?.currency ?? 'BDT'}
           numberingSystem={clinic?.toothNumberingSystem ?? 'FDI'}
           canWrite={canWriteBilling}
           canVoid={canVoidBilling}

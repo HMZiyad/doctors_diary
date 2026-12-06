@@ -54,7 +54,7 @@ export const invoices = pgTable(
     }),
     invoiceNumber: varchar('invoice_number', { length: 40 }).notNull(),
     status: invoiceStatusEnum('status').notNull().default('issued'),
-    currency: varchar('currency', { length: 3 }).notNull().default('USD'),
+    currency: varchar('currency', { length: 3 }).notNull().default('BDT'),
     subtotal: integer('subtotal').notNull().default(0),
     discountTotal: integer('discount_total').notNull().default(0),
     taxTotal: integer('tax_total').notNull().default(0),

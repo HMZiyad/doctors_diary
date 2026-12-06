@@ -75,7 +75,7 @@ export default function BillingPage() {
   const [closingNotes, setClosingNotes] = React.useState('');
   const [closingCash, setClosingCash] = React.useState(false);
 
-  const currency = summary?.currency ?? clinic?.currency ?? 'USD';
+  const currency = summary?.currency ?? clinic?.currency ?? 'BDT';
 
   const loadBilling = React.useCallback(async () => {
     if (!canRead) return;

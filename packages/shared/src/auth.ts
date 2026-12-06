@@ -42,7 +42,7 @@ export const registerClinicSchema = z.object({
     .length(3)
     .transform((v) => v.toUpperCase())
     .optional()
-    .default('USD'),
+    .default('BDT'),
   timezone: z.string().trim().min(1).max(80).optional().default('UTC'),
   chairs: z.array(chairSchema).min(1).max(20).optional(),
   workingHours: workingHoursSchema.optional(),

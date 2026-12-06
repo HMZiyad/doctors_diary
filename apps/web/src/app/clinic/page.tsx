@@ -55,7 +55,7 @@ function ClinicOperationsInner() {
     { id: 'expenses', label: 'Expenses', icon: Receipt, visible: canReadExpenses },
   ];
 
-  const currency = clinic?.currency ?? 'USD';
+  const currency = clinic?.currency ?? 'BDT';
   const chairs =
     clinic?.settings.chairs && clinic.settings.chairs.length > 0
       ? clinic.settings.chairs

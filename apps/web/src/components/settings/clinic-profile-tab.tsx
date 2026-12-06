@@ -23,7 +23,7 @@ import {
 } from '@dental-crm/ui';
 import { clinicApi } from '@/lib/api';
 
-const COMMON_CURRENCIES = ['USD', 'BDT', 'EUR', 'GBP', 'AED', 'INR', 'CAD', 'AUD'];
+const COMMON_CURRENCIES = ['BDT', 'USD', 'EUR', 'GBP', 'AED', 'INR', 'CAD', 'AUD'];
 const COMMON_TIMEZONES = [
   'UTC',
   'Asia/Dhaka',

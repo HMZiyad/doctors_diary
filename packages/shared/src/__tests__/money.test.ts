@@ -34,6 +34,8 @@ describe('money helpers', () => {
   });
 
   it('formats minor units using currency decimals', () => {
+    expect(formatMoney(125000)).toBe('৳1,250.00');
+    expect(formatMoney(125000, 'BDT', 'en-US')).toBe('৳1,250.00');
     expect(formatMoney(12500, 'USD', 'en-US')).toBe('$125.00');
     expect(formatMoney(1500, 'JPY', 'en-US')).toBe('¥1,500');
   });

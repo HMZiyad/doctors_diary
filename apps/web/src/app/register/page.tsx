@@ -41,7 +41,7 @@ const WEEKDAY_LABELS: Record<(typeof WEEKDAYS)[number], string> = {
   sun: 'Sunday',
 };
 
-const COMMON_CURRENCIES = ['USD', 'BDT', 'EUR', 'GBP', 'AED', 'INR', 'CAD', 'AUD'];
+const COMMON_CURRENCIES = ['BDT', 'USD', 'EUR', 'GBP', 'AED', 'INR', 'CAD', 'AUD'];
 const COMMON_TIMEZONES = [
   'UTC',
   'Asia/Dhaka',
@@ -72,7 +72,7 @@ export default function RegisterPage() {
 
   const [toothNumberingSystem, setToothNumberingSystem] =
     React.useState<ToothNumberingSystem>('FDI');
-  const [currency, setCurrency] = React.useState('USD');
+  const [currency, setCurrency] = React.useState('BDT');
   const [timezone, setTimezone] = React.useState('UTC');
 
   const [chairs, setChairs] = React.useState<ClinicChair[]>(DEFAULT_CHAIRS);

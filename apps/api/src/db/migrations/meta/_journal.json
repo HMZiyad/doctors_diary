@@ -64,6 +64,13 @@
       "when": 1733640000000,
       "tag": "0008_phase9_prescriptions_imaging",
       "breakpoints": false
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1733720000000,
+      "tag": "0009_bdt_default_currency",
+      "breakpoints": false
     }
   ]
 }

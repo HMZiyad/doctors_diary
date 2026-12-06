@@ -65,13 +65,15 @@ export function allocateInstallments(total: MinorUnits, count: number): MinorUni
   return Array.from({ length: count }, (_, idx) => (idx < remainder ? base + 1 : base));
 }
 
-export function formatMoney(minorUnits: MinorUnits, currency = 'USD', locale = 'en-US'): string {
+export function formatMoney(minorUnits: MinorUnits, currency = 'BDT', locale = 'en-US'): string {
   assertMinorUnits(minorUnits);
-  const decimals = getCurrencyDecimals(currency);
+  const upper = currency.toUpperCase();
+  const decimals = getCurrencyDecimals(upper);
   const divisor = 10 ** decimals;
   return new Intl.NumberFormat(locale, {
     style: 'currency',
-    currency: currency.toUpperCase(),
+    currency: upper,
+    ...(upper === 'BDT' ? { currencyDisplay: 'narrowSymbol' as const } : {}),
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals,
   }).format(minorUnits / divisor);
@@ -80,7 +82,7 @@ export function formatMoney(minorUnits: MinorUnits, currency = 'USD', locale = '
 /**
  * Parses a decimal string (e.g. "125.50") into integer minor units without floating-point drift.
  */
-export function parseMajorToMinorUnits(raw: string, currency = 'USD'): MinorUnits {
+export function parseMajorToMinorUnits(raw: string, currency = 'BDT'): MinorUnits {
   const cleaned = raw.trim().replace(/,/g, '');
   if (!/^-?\d+(?:\.\d+)?$/.test(cleaned)) {
     throw new Error(`Invalid monetary amount: ${raw}`);
@@ -98,7 +100,7 @@ export function parseMajorToMinorUnits(raw: string, currency = 'USD'): MinorUnit
   return assertMinorUnits(negative ? -minor : minor, 'parsed amount');
 }
 
-export function formatMinorForInput(minorUnits: MinorUnits, currency = 'USD'): string {
+export function formatMinorForInput(minorUnits: MinorUnits, currency = 'BDT'): string {
   assertMinorUnits(minorUnits);
   const decimals = getCurrencyDecimals(currency);
   if (decimals === 0) return String(minorUnits);

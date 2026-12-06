@@ -214,7 +214,7 @@ export class OperationsService {
         .filter((entry) => entry.total > 0);
 
       return {
-        currency: clinicRow?.currency ?? 'USD',
+        currency: clinicRow?.currency ?? 'BDT',
         monthTotal: addMoney(...rows.map((r) => r.amount)),
         byCategory,
       };

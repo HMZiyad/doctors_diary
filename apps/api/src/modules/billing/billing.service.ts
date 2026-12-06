@@ -308,7 +308,7 @@ export class BillingService {
       ).length;
 
       return {
-        currency: clinicRow?.currency ?? 'USD',
+        currency: clinicRow?.currency ?? 'BDT',
         todayCollected: todayPayRows[0]?.net ?? 0,
         monthCollected: monthPayRows[0]?.net ?? 0,
         totalOutstanding,
@@ -455,7 +455,7 @@ export class BillingService {
           treatmentPlanId: input.treatmentPlanId ?? null,
           invoiceNumber,
           status,
-          currency: clinicRow?.currency ?? 'USD',
+          currency: clinicRow?.currency ?? 'BDT',
           subtotal: computed.subtotal,
           discountTotal: computed.discountTotal,
           taxTotal: computed.taxTotal,
@@ -1124,7 +1124,7 @@ export class BillingService {
 
       return {
         date: targetDate,
-        currency: clinicRow[0]?.currency ?? 'USD',
+        currency: clinicRow[0]?.currency ?? 'BDT',
         cashReceived,
         cashReversed,
         expectedCash,
