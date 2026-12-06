@@ -123,3 +123,23 @@ Base URL (via reverse proxy): `/api/v1` (or direct in dev: `http://localhost:400
 | `PATCH` | `/v1/visits/:id` | `clinical_notes:write` | Update draft visit (`409 CONFLICT` once finalized) |
 | `POST` | `/v1/visits/:id/finalize` | `clinical_notes:finalize` | Lock visit for medico-legal integrity and mark linked appointment completed |
 | `POST` | `/v1/visits/:id/addendums` | `clinical_notes:write` | Append timestamped addendum to finalized clinical visit |
+
+---
+
+## Billing, Payments & Cash Closing (Phase 5)
+
+| Method | Path | Auth / Permission | Description |
+|---|---|---|---|
+| `GET` | `/v1/billing/summary` | `billing:read` | Clinic summary (`todayCollected`, `monthCollected`, `totalOutstanding`, `overdueCount`) |
+| `GET` | `/v1/billing/cash-closing` | `billing:read` | Breakdown of cash/card/bank/wallet receipts and closing status (`?date=YYYY-MM-DD`) |
+| `POST` | `/v1/billing/cash-closing` | `billing:write` | Close daily cash drawer with counted cash and automatic variance recording |
+| `GET` | `/v1/invoices` | `billing:read` | Filterable clinic invoice directory (`status`, `overdueOnly`, `query`, `patientId`) |
+| `GET` | `/v1/patients/:patientId/invoices` | `billing:read` | List patient invoices, payments, and installment schedules |
+| `POST` | `/v1/invoices` | `billing:write` (+ `billing:edit_prices` for custom fees/discounts) | Create sequential `INV-xxxx` invoice with minor-unit tax & total calculation |
+| `GET` | `/v1/invoices/:id` | `billing:read` | Read single invoice with line items, payment ledger, and installments |
+| `PATCH` | `/v1/invoices/:id` | `billing:write` | Update `draft` invoice (`409 CONFLICT` once issued/paid/void) |
+| `POST` | `/v1/invoices/:id/issue` | `billing:write` | Issue a draft invoice |
+| `POST` | `/v1/invoices/:id/void` | `billing:void` | Void an unpaid invoice with required audit reason |
+| `POST` | `/v1/invoices/:id/payments` | `billing:write` | Record idempotent payment (`Idempotency-Key` or `idempotencyKey`), generate `RCP-xxxx`, and allocate installments |
+| `POST` | `/v1/payments/:paymentId/reverse` | `billing:void` | Append immutable negative reversal receipt and recompute invoice/installments |
+| `POST` | `/v1/invoices/:id/installments` | `billing:write` | Split invoice total losslessly into scheduled installments via `allocateInstallments` |

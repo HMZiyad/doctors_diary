@@ -509,7 +509,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <span>New patient</span>
             </Button>
           ) : null}
-          {!can('patients:write') && !can('appointments:write') ? (
+          {can('billing:write') ? (
+            <Button
+              variant={can('appointments:write') || can('patients:write') ? 'secondary' : 'primary'}
+              className="justify-start"
+              onClick={() => {
+                setQuickActionsOpen(false);
+                router.push('/billing');
+              }}
+            >
+              <CreditCard className="h-4 w-4" aria-hidden="true" />
+              <span>Record payment &amp; Billing</span>
+            </Button>
+          ) : null}
+          {!can('patients:write') && !can('appointments:write') && !can('billing:write') ? (
             <p className="text-sm text-[var(--color-text-secondary)]">
               No quick creation shortcuts are available for your role yet.
             </p>

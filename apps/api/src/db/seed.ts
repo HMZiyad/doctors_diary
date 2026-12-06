@@ -9,9 +9,14 @@ import {
   appointments,
   chartEntries,
   clinics,
+  installmentItems,
+  installmentPlans,
+  invoiceItems,
+  invoices,
   medicalHistory,
   medicalHistoryRevisions,
   patients,
+  payments,
   proceduresCatalog,
   treatmentPlanItems,
   treatmentPlans,
@@ -449,6 +454,18 @@ async function seed(): Promise<void> {
       .where(eq(appointments.clinicId, clinicId))
       .limit(1);
 
+    const [fillingProc] = await db
+      .select({ id: proceduresCatalog.id })
+      .from(proceduresCatalog)
+      .where(and(eq(proceduresCatalog.clinicId, clinicId), eq(proceduresCatalog.code, 'D2392')))
+      .limit(1);
+
+    const [rctProc] = await db
+      .select({ id: proceduresCatalog.id })
+      .from(proceduresCatalog)
+      .where(and(eq(proceduresCatalog.clinicId, clinicId), eq(proceduresCatalog.code, 'D3330')))
+      .limit(1);
+
     if (existingAppts.length === 0 && ayesha) {
       const todayAt = (hour: number, min = 0, dayOffset = 0): Date => {
         const d = new Date();
@@ -456,18 +473,6 @@ async function seed(): Promise<void> {
         if (dayOffset !== 0) d.setDate(d.getDate() + dayOffset);
         return d;
       };
-
-      const [fillingProc] = await db
-        .select({ id: proceduresCatalog.id })
-        .from(proceduresCatalog)
-        .where(and(eq(proceduresCatalog.clinicId, clinicId), eq(proceduresCatalog.code, 'D2392')))
-        .limit(1);
-
-      const [rctProc] = await db
-        .select({ id: proceduresCatalog.id })
-        .from(proceduresCatalog)
-        .where(and(eq(proceduresCatalog.clinicId, clinicId), eq(proceduresCatalog.code, 'D3330')))
-        .limit(1);
 
       await db.insert(appointments).values([
         {
@@ -590,6 +595,162 @@ async function seed(): Promise<void> {
             discount: 0,
             lineTotal: 12000,
           });
+        }
+      }
+    }
+
+    // Seed Phase 5 demo invoices, payment, and installment plan idempotently
+    if (ayesha) {
+      const existingInvoices = await db
+        .select({ id: invoices.id })
+        .from(invoices)
+        .where(eq(invoices.clinicId, clinicId))
+        .limit(1);
+
+      if (existingInvoices.length === 0) {
+        const todayYmd = new Date().toISOString().slice(0, 10);
+        const nextMonth = new Date();
+        nextMonth.setDate(nextMonth.getDate() + 30);
+        const nextMonthYmd = nextMonth.toISOString().slice(0, 10);
+
+        const [ownerRow] = await db
+          .select({ id: users.id })
+          .from(users)
+          .where(and(eq(users.clinicId, clinicId), eq(users.email, 'owner@smilecare.local')))
+          .limit(1);
+
+        const [inv1] = await db
+          .insert(invoices)
+          .values({
+            clinicId,
+            patientId: ayesha.id,
+            invoiceNumber: 'INV-1001',
+            status: 'partially_paid',
+            currency: 'USD',
+            subtotal: 35000,
+            discountTotal: 0,
+            taxTotal: 0,
+            total: 35000,
+            amountPaid: 17500,
+            balanceDue: 17500,
+            dueDate: nextMonthYmd,
+            issuedAt: new Date(),
+            notes:
+              'Phase 1 Root Canal Therapy deposit paid; remaining split across 2 installments.',
+            createdBy: ownerRow?.id ?? null,
+          })
+          .returning({ id: invoices.id });
+
+        if (inv1) {
+          await db.insert(invoiceItems).values({
+            clinicId,
+            invoiceId: inv1.id,
+            procedureId: rctProc?.id ?? null,
+            procedureCode: 'D3330',
+            description: 'Root Canal Therapy — Molar (Tooth 46)',
+            toothCode: '46',
+            surface: 'ALL',
+            qty: 1,
+            unitPrice: 35000,
+            discount: 0,
+            taxRateBp: 0,
+            taxAmount: 0,
+            lineTotal: 35000,
+            sortOrder: 0,
+          });
+
+          await db.insert(payments).values({
+            clinicId,
+            invoiceId: inv1.id,
+            patientId: ayesha.id,
+            receiptNumber: 'RCP-1001',
+            kind: 'payment',
+            amount: 17500,
+            method: 'cash',
+            reference: 'Front desk deposit',
+            idempotencyKey: 'seed-rcp-1001-ayesha',
+            paidAt: new Date(),
+            recordedBy: ownerRow?.id ?? null,
+          });
+
+          const [planRow] = await db
+            .insert(installmentPlans)
+            .values({
+              clinicId,
+              invoiceId: inv1.id,
+              patientId: ayesha.id,
+              totalAmount: 35000,
+              installmentCount: 2,
+              notes: '50% at start, 50% on obturation completion',
+              createdBy: ownerRow?.id ?? null,
+            })
+            .returning({ id: installmentPlans.id });
+
+          if (planRow) {
+            await db.insert(installmentItems).values([
+              {
+                clinicId,
+                planId: planRow.id,
+                sequenceNo: 1,
+                dueDate: todayYmd,
+                amountDue: 17500,
+                amountPaid: 17500,
+                status: 'paid',
+                paidAt: new Date(),
+              },
+              {
+                clinicId,
+                planId: planRow.id,
+                sequenceNo: 2,
+                dueDate: nextMonthYmd,
+                amountDue: 17500,
+                amountPaid: 0,
+                status: 'pending',
+              },
+            ]);
+          }
+        }
+
+        if (tanvir) {
+          const [inv2] = await db
+            .insert(invoices)
+            .values({
+              clinicId,
+              patientId: tanvir.id,
+              invoiceNumber: 'INV-1002',
+              status: 'issued',
+              currency: 'USD',
+              subtotal: 12000,
+              discountTotal: 0,
+              taxTotal: 0,
+              total: 12000,
+              amountPaid: 0,
+              balanceDue: 12000,
+              dueDate: todayYmd,
+              issuedAt: new Date(),
+              notes: 'Latex-free composite filling session.',
+              createdBy: ownerRow?.id ?? null,
+            })
+            .returning({ id: invoices.id });
+
+          if (inv2) {
+            await db.insert(invoiceItems).values({
+              clinicId,
+              invoiceId: inv2.id,
+              procedureId: fillingProc?.id ?? null,
+              procedureCode: 'D2392',
+              description: 'Composite Resin Filling (2+ surfaces)',
+              toothCode: '16',
+              surface: 'M',
+              qty: 1,
+              unitPrice: 12000,
+              discount: 0,
+              taxRateBp: 0,
+              taxAmount: 0,
+              lineTotal: 12000,
+              sortOrder: 0,
+            });
+          }
         }
       }
     }

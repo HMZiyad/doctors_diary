@@ -8,20 +8,26 @@ import type {
   AuthSessionItem,
   AuthSuccessResponse,
   AuthUser,
+  BillingSummaryStats,
   ChangePasswordInput,
   ChartEntryRecord,
   ChartQueryInput,
   ClinicProfile,
+  CloseCashRegisterInput,
   ConsentRecord,
   CreateAppointmentInput,
   CreateChartEntryInput,
   CreateConsentInput,
+  CreateInstallmentPlanInput,
+  CreateInvoiceInput,
   CreatePatientInput,
   CreateProcedureInput,
   CreateTreatmentPlanInput,
   CreateUserInput,
   CreateVisitAddendumInput,
   CreateVisitInput,
+  DailyCashClosingRecord,
+  DailyCashSummaryResponse,
   DayQueueResponse,
   Disable2faInput,
   DuplicateCheckQuery,
@@ -29,6 +35,9 @@ import type {
   Enable2faInput,
   FileKind,
   ForgotPasswordInput,
+  InvoiceListResponse,
+  InvoiceQueryInput,
+  InvoiceRecord,
   LoginInput,
   LoginResponse,
   MedicalHistoryRecord,
@@ -38,12 +47,15 @@ import type {
   PatientFileRecord,
   PatientListResponse,
   PatientQueryInput,
+  PaymentRecord,
   Permission,
   PractitionerSummary,
   ProcedureCatalogItem,
   ProcedureQueryInput,
+  RecordPaymentInput,
   RegisterClinicInput,
   ResetPasswordInput,
+  ReversePaymentInput,
   SuggestedPlanItem,
   TeamMember,
   TreatmentPlanItemStatus,
@@ -52,6 +64,7 @@ import type {
   TwoFactorSetupResponse,
   UpdateAppointmentInput,
   UpdateClinicInput,
+  UpdateInvoiceInput,
   UpdatePatientInput,
   UpdateProcedureInput,
   UpdateTreatmentPlanInput,
@@ -62,6 +75,7 @@ import type {
   Verify2faInput,
   VisitRecord,
   VoidChartEntryInput,
+  VoidInvoiceInput,
 } from '@dental-crm/shared';
 
 export function getApiBaseUrl(): string {
@@ -522,6 +536,64 @@ export const visitsApi = {
     apiRequest<VisitRecord>(`/v1/visits/${id}/finalize`, { method: 'POST' }),
   addAddendum: (id: string, input: CreateVisitAddendumInput) =>
     apiRequest<VisitRecord>(`/v1/visits/${id}/addendums`, {
+      method: 'POST',
+      body: input,
+    }),
+};
+
+export const billingApi = {
+  summary: () => apiRequest<BillingSummaryStats>('/v1/billing/summary'),
+  getCashClosing: (date?: string) => {
+    const qs = date ? `?date=${encodeURIComponent(date)}` : '';
+    return apiRequest<DailyCashSummaryResponse>(`/v1/billing/cash-closing${qs}`);
+  },
+  closeCashRegister: (input: CloseCashRegisterInput) =>
+    apiRequest<DailyCashClosingRecord>('/v1/billing/cash-closing', {
+      method: 'POST',
+      body: input,
+    }),
+  listInvoices: (query: Partial<InvoiceQueryInput> = {}) => {
+    const params = new URLSearchParams();
+    if (query.patientId) params.set('patientId', query.patientId);
+    if (query.status) params.set('status', query.status);
+    if (query.overdueOnly !== undefined) params.set('overdueOnly', String(query.overdueOnly));
+    if (query.query) params.set('query', query.query);
+    if (query.from) params.set('from', query.from);
+    if (query.to) params.set('to', query.to);
+    if (query.limit !== undefined) params.set('limit', String(query.limit));
+    if (query.offset !== undefined) params.set('offset', String(query.offset));
+    const qs = params.toString();
+    return apiRequest<InvoiceListResponse>(`/v1/invoices${qs ? `?${qs}` : ''}`);
+  },
+  listPatientInvoices: (patientId: string) =>
+    apiRequest<InvoiceRecord[]>(`/v1/patients/${patientId}/invoices`),
+  getInvoice: (id: string) => apiRequest<InvoiceRecord>(`/v1/invoices/${id}`),
+  createInvoice: (input: CreateInvoiceInput) =>
+    apiRequest<InvoiceRecord>('/v1/invoices', { method: 'POST', body: input }),
+  updateDraftInvoice: (id: string, input: UpdateInvoiceInput) =>
+    apiRequest<InvoiceRecord>(`/v1/invoices/${id}`, { method: 'PATCH', body: input }),
+  issueInvoice: (id: string) =>
+    apiRequest<InvoiceRecord>(`/v1/invoices/${id}/issue`, { method: 'POST' }),
+  voidInvoice: (id: string, input: VoidInvoiceInput) =>
+    apiRequest<InvoiceRecord>(`/v1/invoices/${id}/void`, { method: 'POST', body: input }),
+  recordPayment: (invoiceId: string, input: RecordPaymentInput) =>
+    apiRequest<{ payment: PaymentRecord; invoice: InvoiceRecord }>(
+      `/v1/invoices/${invoiceId}/payments`,
+      {
+        method: 'POST',
+        body: input,
+      },
+    ),
+  reversePayment: (paymentId: string, input: ReversePaymentInput) =>
+    apiRequest<{ reversal: PaymentRecord; invoice: InvoiceRecord }>(
+      `/v1/payments/${paymentId}/reverse`,
+      {
+        method: 'POST',
+        body: input,
+      },
+    ),
+  createInstallmentPlan: (invoiceId: string, input: CreateInstallmentPlanInput) =>
+    apiRequest<InvoiceRecord>(`/v1/invoices/${invoiceId}/installments`, {
       method: 'POST',
       body: input,
     }),

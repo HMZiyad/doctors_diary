@@ -9,7 +9,7 @@ import type {
   ProcedureCatalogItem,
   TreatmentPlanItemRecord,
 } from '@dental-crm/shared';
-import { DEFAULT_CHAIRS } from '@dental-crm/shared';
+import { DEFAULT_CHAIRS, formatMoney } from '@dental-crm/shared';
 import {
   AlertBanner,
   Badge,
@@ -19,7 +19,6 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
-  EmptyState,
   NoPermissionState,
   ResponsiveSheet,
   SkeletonCard,
@@ -31,6 +30,7 @@ import {
   ArrowLeft,
   CalendarPlus,
   ClipboardList,
+  CreditCard,
   Download,
   Edit,
   FileImage,
@@ -53,13 +53,15 @@ import { ConsentsTab } from '@/components/patients/consents-tab';
 import { DentalChartTab } from '@/components/patients/dental-chart-tab';
 import { FilesTab } from '@/components/patients/files-tab';
 import { MedicalHistoryTab } from '@/components/patients/medical-history-tab';
+import { PatientBillingTab } from '@/components/patients/patient-billing-tab';
 import { PatientFormSheet } from '@/components/patients/patient-form-sheet';
 import { TreatmentPlansTab } from '@/components/patients/treatment-plans-tab';
 import { VisitsTab } from '@/components/patients/visits-tab';
-import { appointmentsApi, patientsApi, proceduresApi, usersApi } from '@/lib/api';
+import { appointmentsApi, billingApi, patientsApi, proceduresApi, usersApi } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 
-type PatientTabId = 'overview' | 'chart' | 'plans' | 'visits' | 'medical' | 'consents' | 'files';
+type PatientTabId =
+  'overview' | 'chart' | 'plans' | 'visits' | 'billing' | 'medical' | 'consents' | 'files';
 
 function formatAge(dob: string | null): string | null {
   if (!dob) return null;
@@ -93,12 +95,17 @@ function PatientDetailInner() {
   const canReadVisits = can('clinical_notes:read');
   const canWriteVisits = can('clinical_notes:write');
   const canFinalizeVisits = can('clinical_notes:finalize');
+  const canReadBilling = can('billing:read');
+  const canWriteBilling = can('billing:write');
+  const canVoidBilling = can('billing:void');
+  const canEditPrices = can('billing:edit_prices');
 
   const initialTabParam = searchParams.get('tab');
   const initialAppointmentId = searchParams.get('appointmentId');
 
   const [patient, setPatient] = React.useState<PatientDetail | null>(null);
   const [patientAppts, setPatientAppts] = React.useState<AppointmentRecord[]>([]);
+  const [patientBalanceDue, setPatientBalanceDue] = React.useState<number | null>(null);
   const [practitioners, setPractitioners] = React.useState<PractitionerSummary[]>([]);
   const [procedures, setProcedures] = React.useState<ProcedureCatalogItem[]>([]);
   const [loading, setLoading] = React.useState(true);
@@ -118,22 +125,35 @@ function PatientDetailInner() {
       setActiveTab('chart');
     } else if (initialTabParam === 'plans' && canReadPlans) {
       setActiveTab('plans');
+    } else if (initialTabParam === 'billing' && canReadBilling) {
+      setActiveTab('billing');
     }
-  }, [initialTabParam, canReadVisits, canReadChart, canReadPlans]);
+  }, [initialTabParam, canReadVisits, canReadChart, canReadPlans, canReadBilling]);
 
   const loadPatient = React.useCallback(async () => {
     if (!canRead || !patientId) return;
     setLoading(true);
     setErrorMsg(null);
     try {
-      const [detail, appts, staff, procs] = await Promise.all([
+      const [detail, appts, invList, staff, procs] = await Promise.all([
         patientsApi.get(patientId),
         canReadAppts ? appointmentsApi.list({ patientId }).catch(() => []) : Promise.resolve([]),
+        canReadBilling
+          ? billingApi.listPatientInvoices(patientId).catch(() => [])
+          : Promise.resolve([]),
         canWriteAppts ? usersApi.listPractitioners().catch(() => []) : Promise.resolve([]),
         canWriteAppts ? proceduresApi.list().catch(() => []) : Promise.resolve([]),
       ]);
       setPatient(detail);
       setPatientAppts(appts);
+      if (canReadBilling) {
+        const due = invList.reduce(
+          (sum, inv) =>
+            inv.status === 'issued' || inv.status === 'partially_paid' ? sum + inv.balanceDue : sum,
+          0,
+        );
+        setPatientBalanceDue(due);
+      }
       setPractitioners(staff);
       setProcedures(procs);
     } catch (err) {
@@ -141,7 +161,7 @@ function PatientDetailInner() {
     } finally {
       setLoading(false);
     }
-  }, [canRead, canReadAppts, canWriteAppts, patientId]);
+  }, [canRead, canReadAppts, canReadBilling, canWriteAppts, patientId]);
 
   React.useEffect(() => {
     void loadPatient();
@@ -248,6 +268,7 @@ function PatientDetailInner() {
     { id: 'chart', label: 'Dental Chart', icon: Sparkles, visible: canReadChart },
     { id: 'plans', label: 'Treatment Plans', icon: ClipboardList, visible: canReadPlans },
     { id: 'visits', label: 'Visits & Notes', icon: FileText, visible: canReadVisits },
+    { id: 'billing', label: 'Billing', icon: CreditCard, visible: canReadBilling },
     { id: 'medical', label: 'Medical History', icon: HeartPulse, visible: true },
     { id: 'consents', label: 'Consents', icon: FileSignature, visible: true },
     { id: 'files', label: 'Files & X-Rays', icon: FileImage, visible: true },
@@ -270,6 +291,16 @@ function PatientDetailInner() {
                   {patient.name}
                 </h1>
                 <Badge tone="neutral">{patient.chartNumber}</Badge>
+                {patientBalanceDue !== null && patientBalanceDue > 0 ? (
+                  <button type="button" onClick={() => setActiveTab('billing')}>
+                    <Badge
+                      tone="warning"
+                      icon={<CreditCard className="h-3.5 w-3.5" aria-hidden="true" />}
+                    >
+                      Due: {formatMoney(patientBalanceDue, clinic?.currency ?? 'USD')}
+                    </Badge>
+                  </button>
+                ) : null}
                 {patient.deletedAt ? <Badge tone="danger">Archived</Badge> : null}
               </div>
               <p className="text-xs md:text-sm text-[var(--color-text-secondary)]">
@@ -551,12 +582,23 @@ function PatientDetailInner() {
                   )}
                 </div>
               ) : null}
-              <div className="pt-2">
-                <EmptyState
-                  title="Billing & Invoices arrive in Phase 5"
-                  description="Invoices, partial payments, and installment plans will attach directly to completed visits."
-                />
-              </div>
+              {canReadBilling ? (
+                <Button
+                  variant="secondary"
+                  className="w-full justify-between"
+                  onClick={() => setActiveTab('billing')}
+                >
+                  <span className="inline-flex items-center gap-2">
+                    <CreditCard className="h-4 w-4" aria-hidden="true" />
+                    <span>Invoices &amp; Payments</span>
+                  </span>
+                  {patientBalanceDue !== null ? (
+                    <span className="text-xs font-semibold tabular-nums">
+                      Due: {formatMoney(patientBalanceDue, clinic?.currency ?? 'USD')}
+                    </span>
+                  ) : null}
+                </Button>
+              ) : null}
             </CardContent>
           </Card>
         </div>
@@ -590,6 +632,21 @@ function PatientDetailInner() {
           canWrite={canWriteVisits}
           canFinalize={canFinalizeVisits}
           initialAppointmentId={initialAppointmentId}
+        />
+      ) : null}
+
+      {activeTab === 'billing' && canReadBilling ? (
+        <PatientBillingTab
+          patientId={patient.id}
+          patientName={patient.name}
+          patientChartNumber={patient.chartNumber}
+          clinicName={clinic?.name ?? 'Dental Clinic'}
+          currency={clinic?.currency ?? 'USD'}
+          numberingSystem={clinic?.toothNumberingSystem ?? 'FDI'}
+          canWrite={canWriteBilling}
+          canVoid={canVoidBilling}
+          canEditPrices={canEditPrices}
+          onBalanceChanged={setPatientBalanceDue}
         />
       ) : null}
 

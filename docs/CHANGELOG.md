@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.6.0] - Phase 5: Invoices, Payments, Installments & Daily Cash Closing
+- Added shared Phase 5 Zod schemas and DTOs (`packages/shared`) for sequential invoices, minor-unit line/invoice discounts and basis-point tax, idempotent payments, immutable payment reversals, installment schedules, and daily till closing.
+- Added `invoices`, `invoice_items`, `payments`, `installment_plans`, `installment_items`, and `daily_cash_closings` PostgreSQL tables with Row-Level Security (`0005_phase5_billing_payments.sql`) and Phase 5 demo invoices/receipt/installment seed data.
+- Implemented NestJS `BillingModule` with advisory-locked sequential `INV-xxxx` / `RCP-xxxx` numbering, `Idempotency-Key` conflict protection, immutable reversal ledger, lossless `allocateInstallments` auto-allocation, `billing:edit_prices` enforcement, Owner-only `billing:void`, and daily cash reconciliation.
+- Built `/billing` clinic workspace with invoice directory, overdue filters, fast <=3-step payment recording with printable receipts, and Daily Cash Closing reconciliation, plus Patient `Billing` tab, live sticky `Balance Due` banner pill, and Home collections card.
+
 ## [0.5.0] - Phase 4: Appointments & Clinical Visits
 - Added shared Phase 4 Zod contracts and clinical note templates (`packages/shared`) for multi-chair appointments, blocked time, recurring bookings, day-of check-in queue, vitals, anesthesia, and medico-legal visit notes/addendums.
 - Added `appointments`, `visits`, `visit_procedures`, and `visit_addendums` PostgreSQL tables with Row-Level Security (`0004_phase4_appointments_visits.sql`) and Phase 4 demo schedule/visit seed data.

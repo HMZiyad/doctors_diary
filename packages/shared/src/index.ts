@@ -1,6 +1,7 @@
 export * from './appointments';
 export * from './audit';
 export * from './auth';
+export * from './billing';
 export * from './chart';
 export * from './clinic';
 export * from './consents';

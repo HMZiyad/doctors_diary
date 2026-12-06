@@ -9,6 +9,7 @@ import { DbModule } from './db/db.module';
 import { AuditModule } from './modules/audit/audit.module';
 import { AppointmentsModule } from './modules/appointments/appointments.module';
 import { AuthModule } from './modules/auth/auth.module';
+import { BillingModule } from './modules/billing/billing.module';
 import { ChartModule } from './modules/chart/chart.module';
 import { ClinicsModule } from './modules/clinics/clinics.module';
 import { FilesModule } from './modules/files/files.module';
@@ -67,6 +68,7 @@ import { VisitsModule } from './modules/visits/visits.module';
     TreatmentPlansModule,
     AppointmentsModule,
     VisitsModule,
+    BillingModule,
   ],
   providers: [
     {

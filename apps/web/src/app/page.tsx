@@ -1,6 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
+import { formatMoney } from '@dental-crm/shared';
 import {
   AlertBanner,
   Badge,
@@ -14,9 +15,17 @@ import {
   SkeletonCard,
   useToast,
 } from '@dental-crm/ui';
-import { Calendar, CheckCircle2, Settings, ShieldCheck, Sparkles, Users } from 'lucide-react';
+import {
+  Calendar,
+  CheckCircle2,
+  CreditCard,
+  Settings,
+  ShieldCheck,
+  Sparkles,
+  Users,
+} from 'lucide-react';
 import Link from 'next/link';
-import { appointmentsApi, fetchApiHealth } from '@/lib/api';
+import { appointmentsApi, billingApi, fetchApiHealth } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { AppointmentStatusBadge } from '@/components/calendar/calendar-status';
 
@@ -24,6 +33,7 @@ export default function HomePage() {
   const { toast } = useToast();
   const { user, clinic, can } = useAuth();
   const canReadAppts = can('appointments:read');
+  const canReadBilling = can('billing:read');
   const healthQuery = useQuery({
     queryKey: ['api-health'],
     queryFn: fetchApiHealth,
@@ -33,6 +43,11 @@ export default function HomePage() {
     queryFn: () => appointmentsApi.queue(),
     enabled: canReadAppts,
     refetchInterval: 20_000,
+  });
+  const billingQuery = useQuery({
+    queryKey: ['billing-summary'],
+    queryFn: () => billingApi.summary(),
+    enabled: canReadBilling,
   });
 
   return (
@@ -83,11 +98,10 @@ export default function HomePage() {
 
       <AlertBanner
         tone="info"
-        title="Phase 4: Multi-Chair Calendar, Day-of Queue & Clinical Visits active"
+        title="Phase 5: Invoices, Partial Payments, Installments & Daily Cash Closing active"
       >
-        Multi-chair scheduling with conflict detection, live check-in queue, encounter templates,
-        anesthesia/vitals logging, and medico-legal visit finalization are live. Invoicing and
-        payments follow in Phase 5.
+        Sequential invoicing from visits and treatment plans, idempotent partial payments with
+        receipts, installment schedules, immutable reversals, and till reconciliation are live.
       </AlertBanner>
 
       {healthQuery.isPending ? (
@@ -190,6 +204,50 @@ export default function HomePage() {
                 )}
                 <Button variant="secondary" asChild>
                   <Link href="/calendar">Open Calendar</Link>
+                </Button>
+              </CardContent>
+            </Card>
+          ) : null}
+
+          {canReadBilling ? (
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <CreditCard className="h-5 w-5 text-[var(--color-primary)]" aria-hidden="true" />
+                  <span>Billing &amp; Collections</span>
+                </CardTitle>
+                <CardDescription>
+                  {billingQuery.data
+                    ? `${billingQuery.data.openInvoicesCount} open invoice(s) · ${billingQuery.data.overdueCount} overdue`
+                    : 'Invoices, installments & cash closing'}
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                {billingQuery.data ? (
+                  <div className="grid grid-cols-2 gap-2 text-xs">
+                    <div className="rounded-[var(--radius-control)] border border-[var(--color-border)] p-2.5">
+                      <p className="text-[var(--color-text-secondary)]">Today Collected</p>
+                      <p className="text-base font-bold tabular-nums text-emerald-700 dark:text-emerald-400">
+                        {formatMoney(billingQuery.data.todayCollected, billingQuery.data.currency)}
+                      </p>
+                    </div>
+                    <div className="rounded-[var(--radius-control)] border border-[var(--color-border)] p-2.5">
+                      <p className="text-[var(--color-text-secondary)]">Outstanding</p>
+                      <p className="text-base font-bold tabular-nums text-[var(--color-danger)]">
+                        {formatMoney(
+                          billingQuery.data.totalOutstanding,
+                          billingQuery.data.currency,
+                        )}
+                      </p>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="text-sm text-[var(--color-text-secondary)]">
+                    Collect payments, manage installment plans, and close the daily register.
+                  </p>
+                )}
+                <Button variant="secondary" asChild>
+                  <Link href="/billing">Open Billing</Link>
                 </Button>
               </CardContent>
             </Card>
