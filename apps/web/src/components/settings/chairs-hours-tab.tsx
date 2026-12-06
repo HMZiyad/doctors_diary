@@ -214,7 +214,7 @@ export function ChairsHoursTab({
                           [day]: { ...prev[day], open: e.target.value },
                         }))
                       }
-                      className="w-32"
+                      className="w-36 sm:w-40"
                     />
                     <span className="text-xs text-[var(--color-text-secondary)]">to</span>
                     <Input
@@ -227,7 +227,7 @@ export function ChairsHoursTab({
                           [day]: { ...prev[day], close: e.target.value },
                         }))
                       }
-                      className="w-32"
+                      className="w-36 sm:w-40"
                     />
                   </div>
                 ) : (

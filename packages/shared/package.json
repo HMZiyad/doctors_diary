@@ -13,8 +13,8 @@
     }
   },
   "scripts": {
-    "build": "tsup src/index.ts --format cjs,esm --dts --clean",
-    "dev": "tsup src/index.ts --format cjs,esm --dts --watch",
+    "build": "node init && tsup src/index.ts --format cjs,esm --dts --clean",
+    "dev": "node init && tsup src/index.ts --format cjs,esm --dts --watch",
     "lint": "eslint src",
     "type-check": "tsc --noEmit",
     "test": "vitest run"

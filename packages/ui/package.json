@@ -14,8 +14,8 @@
     "./tokens.css": "./src/tokens.css"
   },
   "scripts": {
-    "build": "tsup",
-    "dev": "tsup --watch",
+    "build": "node init && tsup",
+    "dev": "node init && tsup --watch",
     "lint": "eslint src",
     "type-check": "tsc --noEmit",
     "test": "vitest run"

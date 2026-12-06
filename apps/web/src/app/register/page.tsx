@@ -309,7 +309,7 @@ export default function RegisterPage() {
                   <select
                     value={timezone}
                     onChange={(e) => setTimezone(e.target.value)}
-                    className="w-full min-h-[44px] px-3.5 py-2 text-base rounded-[var(--color-surface)] text-[var(--color-text-primary)] border border-[var(--color-border)]"
+                    className="w-full min-h-[44px] px-3.5 py-2 text-base rounded-[var(--radius-control)] bg-[var(--color-surface)] text-[var(--color-text-primary)] border border-[var(--color-border)]"
                   >
                     {COMMON_TIMEZONES.map((tz) => (
                       <option key={tz} value={tz}>
@@ -400,7 +400,7 @@ export default function RegisterPage() {
                                   [day]: { ...prev[day], open: e.target.value },
                                 }))
                               }
-                              className="w-32"
+                              className="w-36 sm:w-40"
                             />
                             <span className="text-xs text-[var(--color-text-secondary)]">to</span>
                             <Input
@@ -413,7 +413,7 @@ export default function RegisterPage() {
                                   [day]: { ...prev[day], close: e.target.value },
                                 }))
                               }
-                              className="w-32"
+                              className="w-36 sm:w-40"
                             />
                           </div>
                         ) : null}

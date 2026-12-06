@@ -8,8 +8,8 @@
     "pnpm": ">=9.15.0"
   },
   "scripts": {
-    "dev": "pnpm -r --parallel dev",
-    "build": "pnpm -r --workspace-concurrency=1 build",
+    "dev": "node init && pnpm -r --parallel dev",
+    "build": "node init && pnpm -r --workspace-concurrency=1 build",
     "lint": "pnpm -r lint",
     "format": "prettier --write \"**/*.{ts,tsx,js,mjs,json,md,css,yml,yaml}\"",
     "format:check": "prettier --check \"**/*.{ts,tsx,js,mjs,json,md,css,yml,yaml}\"",

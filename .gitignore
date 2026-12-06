@@ -10,8 +10,6 @@ playwright-report/
 test-results/
 
 # Environment & secrets
-.env
-.env.local
 .env.*.local
 *.pem
 *.key
@@ -24,6 +22,6 @@ pnpm-debug.log*
 Thumbs.db
 
 # IDE
-.vscode/*
 !.vscode/extensions.json
 .idea/
+config.bat
