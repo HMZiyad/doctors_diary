@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.7.0] - Phase 6: Expenses, Equipment, Inventory & Lab Cases
+- Added shared Phase 6 Zod contracts (`packages/shared`) for clinic expenses, equipment maintenance, inventory consumables/batch movements, and dental lab cases.
+- Added `expenses`, `equipment`, `equipment_maintenance_logs`, `inventory_items`, `stock_movements`, and `lab_cases` PostgreSQL tables with Row-Level Security (`0006_phase6_operations.sql`) and Phase 6 demo seed data.
+- Extended `FilesService` with `uploadClinicDocument` for receipt uploads and built NestJS `OperationsModule` covering expenses + MinIO receipt storage, equipment warranty & maintenance scheduling, batch/expiry inventory ledger with low-stock sorting and negative-stock prevention, and lab case tracking.
+- Built `/clinic` operations workspace (Inventory with stock bars & reorder triggers, Equipment cards & service logs, Desktop Kanban / Mobile list Lab Cases board, Expenses with receipt upload/preview), plus Home Operations Alerts card and Quick Actions `"Add expense"` shortcut.
+
 ## [0.6.0] - Phase 5: Invoices, Payments, Installments & Daily Cash Closing
 - Added shared Phase 5 Zod schemas and DTOs (`packages/shared`) for sequential invoices, minor-unit line/invoice discounts and basis-point tax, idempotent payments, immutable payment reversals, installment schedules, and daily till closing.
 - Added `invoices`, `invoice_items`, `payments`, `installment_plans`, `installment_items`, and `daily_cash_closings` PostgreSQL tables with Row-Level Security (`0005_phase5_billing_payments.sql`) and Phase 5 demo invoices/receipt/installment seed data.

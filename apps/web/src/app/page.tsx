@@ -16,6 +16,7 @@ import {
   useToast,
 } from '@dental-crm/ui';
 import {
+  Building2,
   Calendar,
   CheckCircle2,
   CreditCard,
@@ -25,7 +26,7 @@ import {
   Users,
 } from 'lucide-react';
 import Link from 'next/link';
-import { appointmentsApi, billingApi, fetchApiHealth } from '@/lib/api';
+import { appointmentsApi, billingApi, fetchApiHealth, operationsApi } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { AppointmentStatusBadge } from '@/components/calendar/calendar-status';
 
@@ -34,6 +35,7 @@ export default function HomePage() {
   const { user, clinic, can } = useAuth();
   const canReadAppts = can('appointments:read');
   const canReadBilling = can('billing:read');
+  const canReadOps = can('inventory:read');
   const healthQuery = useQuery({
     queryKey: ['api-health'],
     queryFn: fetchApiHealth,
@@ -48,6 +50,11 @@ export default function HomePage() {
     queryKey: ['billing-summary'],
     queryFn: () => billingApi.summary(),
     enabled: canReadBilling,
+  });
+  const opsAlertsQuery = useQuery({
+    queryKey: ['operations-alerts'],
+    queryFn: () => operationsApi.getAlerts(),
+    enabled: canReadOps,
   });
 
   return (
@@ -98,10 +105,10 @@ export default function HomePage() {
 
       <AlertBanner
         tone="info"
-        title="Phase 5: Invoices, Partial Payments, Installments & Daily Cash Closing active"
+        title="Phase 6: Expenses, Equipment Maintenance, Inventory & Lab Cases active"
       >
-        Sequential invoicing from visits and treatment plans, idempotent partial payments with
-        receipts, installment schedules, immutable reversals, and till reconciliation are live.
+        Low-stock consumable tracking, batch/expiry monitoring, equipment warranty &amp; calibration
+        logs, Kanban dental lab cases, and receipt-backed expenses are live.
       </AlertBanner>
 
       {healthQuery.isPending ? (
@@ -248,6 +255,49 @@ export default function HomePage() {
                 )}
                 <Button variant="secondary" asChild>
                   <Link href="/billing">Open Billing</Link>
+                </Button>
+              </CardContent>
+            </Card>
+          ) : null}
+
+          {canReadOps || can('expenses:read') ? (
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Building2 className="h-5 w-5 text-[var(--color-primary)]" aria-hidden="true" />
+                  <span>Clinic Operations</span>
+                </CardTitle>
+                <CardDescription>Inventory, equipment, lab &amp; expenses</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                {opsAlertsQuery.data ? (
+                  <div className="flex flex-wrap gap-1.5 text-xs">
+                    {opsAlertsQuery.data.lowStockCount > 0 ? (
+                      <Badge tone="danger">{opsAlertsQuery.data.lowStockCount} low stock</Badge>
+                    ) : null}
+                    {opsAlertsQuery.data.expiringInventoryCount > 0 ? (
+                      <Badge tone="warning">
+                        {opsAlertsQuery.data.expiringInventoryCount} expiring soon
+                      </Badge>
+                    ) : null}
+                    {opsAlertsQuery.data.overdueMaintenanceCount > 0 ? (
+                      <Badge tone="warning">
+                        {opsAlertsQuery.data.overdueMaintenanceCount} maintenance due
+                      </Badge>
+                    ) : null}
+                    {opsAlertsQuery.data.lowStockCount === 0 &&
+                    opsAlertsQuery.data.expiringInventoryCount === 0 &&
+                    opsAlertsQuery.data.overdueMaintenanceCount === 0 ? (
+                      <Badge tone="success">All stocks &amp; equipment healthy</Badge>
+                    ) : null}
+                  </div>
+                ) : (
+                  <p className="text-sm text-[var(--color-text-secondary)]">
+                    Manage expenses, equipment servicing, consumables, and lab cases.
+                  </p>
+                )}
+                <Button variant="secondary" asChild>
+                  <Link href="/clinic">Open Clinic Ops</Link>
                 </Button>
               </CardContent>
             </Card>

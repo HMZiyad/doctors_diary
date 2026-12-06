@@ -43,6 +43,13 @@
       "when": 1733280000000,
       "tag": "0005_phase5_billing_payments",
       "breakpoints": false
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1733460000000,
+      "tag": "0006_phase6_operations",
+      "breakpoints": false
     }
   ]
 }

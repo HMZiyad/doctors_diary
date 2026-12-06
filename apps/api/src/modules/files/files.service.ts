@@ -181,6 +181,56 @@ export class FilesService {
     });
   }
 
+  async uploadClinicDocument(input: {
+    clinicId: string;
+    actorUserId: string;
+    filename: string;
+    mime: string;
+    buffer: Buffer;
+    notes?: string | null;
+    meta: RequestMetadata;
+  }): Promise<PatientFileRecord> {
+    if (!(ALLOWED_UPLOAD_MIME_TYPES as readonly string[]).includes(input.mime)) {
+      throw new AppException(
+        ERROR_CODES.VALIDATION_ERROR,
+        'Unsupported file type. Please upload JPG, PNG, WebP, or PDF.',
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+
+    if (input.buffer.length === 0 || input.buffer.length > MAX_FILE_UPLOAD_BYTES) {
+      throw new AppException(
+        ERROR_CODES.VALIDATION_ERROR,
+        'File must be between 1 byte and 25 MB.',
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+
+    const safeName = sanitizeFilename(input.filename);
+    const storageKey = `clinics/${input.clinicId}/documents/${randomUUID()}-${safeName}`;
+    await this.storageService.putObject(storageKey, input.buffer, input.mime);
+
+    try {
+      return await this.dbService.withClinic(input.clinicId, async (tx) =>
+        this.insertFileRecordInTx(tx, {
+          clinicId: input.clinicId,
+          patientId: null,
+          actorUserId: input.actorUserId,
+          kind: 'doc',
+          storageKey,
+          filename: safeName,
+          mime: input.mime,
+          size: input.buffer.length,
+          notes: input.notes ?? 'Clinic document / receipt',
+          meta: input.meta,
+        }),
+      );
+    } catch (err) {
+      await this.storageService.deleteObject(storageKey).catch(() => undefined);
+      throw err;
+    }
+  }
+
   async getFileContent(
     clinicId: string,
     actorUserId: string,
@@ -258,7 +308,7 @@ export class FilesService {
     tx: AppDatabase,
     params: {
       clinicId: string;
-      patientId: string;
+      patientId: string | null;
       actorUserId: string;
       kind: FileKind;
       storageKey: string;

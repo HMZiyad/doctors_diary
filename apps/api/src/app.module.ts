@@ -14,6 +14,7 @@ import { ChartModule } from './modules/chart/chart.module';
 import { ClinicsModule } from './modules/clinics/clinics.module';
 import { FilesModule } from './modules/files/files.module';
 import { HealthModule } from './modules/health/health.module';
+import { OperationsModule } from './modules/operations/operations.module';
 import { PatientsModule } from './modules/patients/patients.module';
 import { ProceduresModule } from './modules/procedures/procedures.module';
 import { StorageModule } from './modules/storage/storage.module';
@@ -69,6 +70,7 @@ import { VisitsModule } from './modules/visits/visits.module';
     AppointmentsModule,
     VisitsModule,
     BillingModule,
+    OperationsModule,
   ],
   providers: [
     {

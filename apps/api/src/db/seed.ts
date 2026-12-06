@@ -9,15 +9,21 @@ import {
   appointments,
   chartEntries,
   clinics,
+  equipment,
+  equipmentMaintenanceLogs,
+  expenses,
   installmentItems,
   installmentPlans,
+  inventoryItems,
   invoiceItems,
   invoices,
+  labCases,
   medicalHistory,
   medicalHistoryRevisions,
   patients,
   payments,
   proceduresCatalog,
+  stockMovements,
   treatmentPlanItems,
   treatmentPlans,
   users,
@@ -753,6 +759,243 @@ async function seed(): Promise<void> {
           }
         }
       }
+    }
+
+    // Seed Phase 6 demo expenses, equipment, inventory & lab cases idempotently
+    const [ownerForOps] = await db
+      .select({ id: users.id })
+      .from(users)
+      .where(and(eq(users.clinicId, clinicId), eq(users.email, 'owner@smilecare.local')))
+      .limit(1);
+
+    const existingExpenses = await db
+      .select({ id: expenses.id })
+      .from(expenses)
+      .where(eq(expenses.clinicId, clinicId))
+      .limit(1);
+
+    if (existingExpenses.length === 0) {
+      const todayYmd = new Date().toISOString().slice(0, 10);
+      await db.insert(expenses).values([
+        {
+          clinicId,
+          category: 'rent',
+          amount: 180000,
+          expenseDate: todayYmd,
+          vendorName: 'Dhanmondi Medical Plaza',
+          description: 'Monthly clinic suite rent',
+          paymentMethod: 'bank_transfer',
+          recurrence: 'monthly',
+          recordedBy: ownerForOps?.id ?? null,
+        },
+        {
+          clinicId,
+          category: 'materials',
+          amount: 24500,
+          expenseDate: todayYmd,
+          vendorName: 'MedDent Supplies Ltd',
+          description: 'Composite syringes, bond & barrier consumables',
+          paymentMethod: 'card',
+          recurrence: 'none',
+          recordedBy: ownerForOps?.id ?? null,
+        },
+        {
+          clinicId,
+          category: 'lab_fees',
+          amount: 9500,
+          expenseDate: todayYmd,
+          vendorName: 'Precision Ceramic Lab',
+          description: 'Zirconia crown fabrication fee',
+          paymentMethod: 'bank_transfer',
+          recurrence: 'none',
+          recordedBy: ownerForOps?.id ?? null,
+        },
+      ]);
+    }
+
+    const existingEquipment = await db
+      .select({ id: equipment.id })
+      .from(equipment)
+      .where(eq(equipment.clinicId, clinicId))
+      .limit(1);
+
+    if (existingEquipment.length === 0) {
+      const yesterday = new Date();
+      yesterday.setDate(yesterday.getDate() - 5);
+      const nextHalfYear = new Date();
+      nextHalfYear.setDate(nextHalfYear.getDate() + 180);
+      const warrantyFuture = new Date();
+      warrantyFuture.setFullYear(warrantyFuture.getFullYear() + 2);
+
+      const [autoclave] = await db
+        .insert(equipment)
+        .values({
+          clinicId,
+          name: 'Class-B Autoclave Sterilizer 23L',
+          model: 'Melag Vacuklav 43B+',
+          serialNumber: 'MLG-2025-8841',
+          supplier: 'BioMed Dental Systems',
+          purchaseDate: '2025-01-15',
+          purchaseCost: 420000,
+          warrantyExpiry: warrantyFuture.toISOString().slice(0, 10),
+          maintenanceIntervalDays: 90,
+          nextMaintenanceDate: yesterday.toISOString().slice(0, 10),
+          status: 'maintenance_due',
+          notes: 'Quarterly spore test and door gasket check.',
+        })
+        .returning({ id: equipment.id });
+
+      if (autoclave) {
+        await db.insert(equipmentMaintenanceLogs).values({
+          clinicId,
+          equipmentId: autoclave.id,
+          serviceDate: '2026-08-15',
+          technician: 'Eng. Rafiq (BioMed)',
+          cost: 8500,
+          summary: 'Replaced silicone door seal and passed Bowie-Dick steam test.',
+          recordedBy: ownerForOps?.id ?? null,
+        });
+      }
+
+      await db.insert(equipment).values({
+        clinicId,
+        name: 'Oil-Free Dental Compressor',
+        model: 'Cattani AC200',
+        serialNumber: 'CAT-2025-1190',
+        supplier: 'BioMed Dental Systems',
+        chairId: 'chair-1',
+        purchaseDate: '2025-03-01',
+        purchaseCost: 260000,
+        warrantyExpiry: warrantyFuture.toISOString().slice(0, 10),
+        maintenanceIntervalDays: 180,
+        nextMaintenanceDate: nextHalfYear.toISOString().slice(0, 10),
+        status: 'active',
+        notes: 'Serves Chair 1 and Chair 2.',
+      });
+    }
+
+    const existingInventory = await db
+      .select({ id: inventoryItems.id })
+      .from(inventoryItems)
+      .where(eq(inventoryItems.clinicId, clinicId))
+      .limit(1);
+
+    if (existingInventory.length === 0) {
+      const soonExpiry = new Date();
+      soonExpiry.setDate(soonExpiry.getDate() + 20);
+      const farExpiry = new Date();
+      farExpiry.setFullYear(farExpiry.getFullYear() + 1);
+
+      const seededItems = await db
+        .insert(inventoryItems)
+        .values([
+          {
+            clinicId,
+            sku: 'GLV-NIT-M',
+            name: 'Nitrile Exam Gloves (Medium, Box/100)',
+            category: 'disposables',
+            unit: 'box',
+            currentQty: 3,
+            reorderThreshold: 10,
+            unitCost: 850,
+            supplier: 'MedDent Supplies Ltd',
+            notes: 'Low stock alert — use for latex-sensitive patients.',
+          },
+          {
+            clinicId,
+            sku: 'ANE-LIDO-2',
+            name: 'Lidocaine 2% w/ Epi 1:100k (Box/50)',
+            category: 'anesthetics',
+            unit: 'box',
+            currentQty: 14,
+            reorderThreshold: 5,
+            unitCost: 2800,
+            supplier: 'MedDent Supplies Ltd',
+          },
+          {
+            clinicId,
+            sku: 'COMP-A2',
+            name: 'Nanohybrid Composite Syringe A2',
+            category: 'composites',
+            unit: 'syringe',
+            currentQty: 8,
+            reorderThreshold: 4,
+            unitCost: 3400,
+            supplier: 'MedDent Supplies Ltd',
+          },
+        ])
+        .returning({
+          id: inventoryItems.id,
+          name: inventoryItems.name,
+          currentQty: inventoryItems.currentQty,
+          unitCost: inventoryItems.unitCost,
+        });
+
+      for (const item of seededItems) {
+        const isAnesthetic = item.name.includes('Lidocaine');
+        await db.insert(stockMovements).values({
+          clinicId,
+          itemId: item.id,
+          type: 'in',
+          qtyChange: item.currentQty,
+          balanceAfter: item.currentQty,
+          batchNumber: isAnesthetic ? 'LOT-26A' : 'LOT-101',
+          expiryDate: isAnesthetic
+            ? soonExpiry.toISOString().slice(0, 10)
+            : farExpiry.toISOString().slice(0, 10),
+          unitCost: item.unitCost,
+          reason: 'Opening clinic inventory',
+          recordedBy: ownerForOps?.id ?? null,
+        });
+      }
+    }
+
+    const existingLab = await db
+      .select({ id: labCases.id })
+      .from(labCases)
+      .where(eq(labCases.clinicId, clinicId))
+      .limit(1);
+
+    if (existingLab.length === 0 && ayesha) {
+      const sentYmd = new Date().toISOString().slice(0, 10);
+      const dueFuture = new Date();
+      dueFuture.setDate(dueFuture.getDate() + 5);
+
+      await db.insert(labCases).values([
+        {
+          clinicId,
+          patientId: ayesha.id,
+          labVendorName: 'Precision Ceramic Lab',
+          caseType: 'Monolithic Zirconia Crown',
+          toothCodes: ['46'],
+          shade: 'A2',
+          instructions: 'Check occlusal clearance on distal marginal ridge.',
+          cost: 9500,
+          status: 'in_progress',
+          sentDate: sentYmd,
+          dueDate: dueFuture.toISOString().slice(0, 10),
+          createdBy: ownerForOps?.id ?? null,
+        },
+        ...(tanvir
+          ? [
+              {
+                clinicId,
+                patientId: tanvir.id,
+                labVendorName: 'SmileCraft Ortho Lab',
+                caseType: 'Hard/Soft Bruxism Night Guard',
+                toothCodes: [],
+                shade: 'Clear',
+                instructions: 'Maxillary full-coverage appliance.',
+                cost: 6500,
+                status: 'received' as const,
+                sentDate: sentYmd,
+                dueDate: sentYmd,
+                receivedDate: sentYmd,
+                createdBy: ownerForOps?.id ?? null,
+              },
+            ]
+          : []),
+      ]);
     }
   } finally {
     await pool.end();

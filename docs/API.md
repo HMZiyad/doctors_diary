@@ -143,3 +143,30 @@ Base URL (via reverse proxy): `/api/v1` (or direct in dev: `http://localhost:400
 | `POST` | `/v1/invoices/:id/payments` | `billing:write` | Record idempotent payment (`Idempotency-Key` or `idempotencyKey`), generate `RCP-xxxx`, and allocate installments |
 | `POST` | `/v1/payments/:paymentId/reverse` | `billing:void` | Append immutable negative reversal receipt and recompute invoice/installments |
 | `POST` | `/v1/invoices/:id/installments` | `billing:write` | Split invoice total losslessly into scheduled installments via `allocateInstallments` |
+
+---
+
+## Clinic Operations: Expenses, Equipment, Inventory & Lab Cases (Phase 6)
+
+| Method | Path | Auth / Permission | Description |
+|---|---|---|---|
+| `GET` | `/v1/operations/alerts` | `inventory:read` | Alert counts for low stock, expiring batches, overdue equipment service, and overdue lab cases |
+| `GET` | `/v1/expenses/summary` | `expenses:read` | Current-month clinic expense total and breakdown by category |
+| `GET` | `/v1/expenses` | `expenses:read` | Filterable clinic expense ledger (`category`, `from`, `to`, `query`) |
+| `POST` | `/v1/expenses` | `expenses:write` | Record clinic expense with category, vendor, method, recurrence, and optional `receiptFileId` |
+| `DELETE` | `/v1/expenses/:id` | `expenses:write` | Soft-delete expense entry |
+| `POST` | `/v1/expenses/receipt` | `expenses:write` | Upload expense receipt image/PDF to MinIO/S3 |
+| `GET` | `/v1/expenses/receipts/:fileId/content` | `expenses:read` | Stream uploaded expense receipt securely |
+| `GET` | `/v1/equipment` | `inventory:read` | List equipment with warranty & maintenance-due flags |
+| `POST` | `/v1/equipment` | `inventory:write` | Register equipment with serial number, chair assignment, warranty, and service interval |
+| `PATCH` | `/v1/equipment/:id` | `inventory:write` | Update equipment details or status |
+| `GET` | `/v1/equipment/:id/logs` | `inventory:read` | List maintenance and calibration history |
+| `POST` | `/v1/equipment/:id/maintenance` | `inventory:write` | Log maintenance service and advance next service due date |
+| `GET` | `/v1/inventory` | `inventory:read` | List consumables (low-stock surfaced first) with nearest batch expiry tracking |
+| `POST` | `/v1/inventory` | `inventory:write` | Add consumable item with low-stock threshold and unit cost |
+| `PATCH` | `/v1/inventory/:id` | `inventory:write` | Update item metadata/threshold |
+| `GET` | `/v1/inventory/:id/movements` | `inventory:read` | List immutable stock-in / stock-out / adjustment log |
+| `POST` | `/v1/inventory/:id/movements` | `inventory:write` | Record stock movement (`in`/`out`/`adjustment`) with batch & expiry and insufficient-stock guard |
+| `GET` | `/v1/lab-cases` | `inventory:read` | List dental lab cases with patient and overdue flags |
+| `POST` | `/v1/lab-cases` | `inventory:write` | Create dental lab case (`sent`) linked optionally to patient and teeth |
+| `PATCH` | `/v1/lab-cases/:id` | `inventory:write` | Advance lab case status (`sent` → `in_progress` → `received` → `fitted`) |

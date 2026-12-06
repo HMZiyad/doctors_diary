@@ -18,8 +18,13 @@ import type {
   CreateAppointmentInput,
   CreateChartEntryInput,
   CreateConsentInput,
+  CreateEquipmentInput,
+  CreateExpenseInput,
   CreateInstallmentPlanInput,
+  CreateInventoryItemInput,
   CreateInvoiceInput,
+  CreateLabCaseInput,
+  CreateMaintenanceLogInput,
   CreatePatientInput,
   CreateProcedureInput,
   CreateTreatmentPlanInput,
@@ -33,15 +38,24 @@ import type {
   DuplicateCheckQuery,
   DuplicatePatientMatch,
   Enable2faInput,
+  EquipmentMaintenanceLogRecord,
+  EquipmentRecord,
+  ExpenseListResponse,
+  ExpenseQueryInput,
+  ExpenseRecord,
+  ExpenseSummaryResponse,
   FileKind,
   ForgotPasswordInput,
+  InventoryItemRecord,
   InvoiceListResponse,
   InvoiceQueryInput,
   InvoiceRecord,
+  LabCaseRecord,
   LoginInput,
   LoginResponse,
   MedicalHistoryRecord,
   MedicalHistoryRevision,
+  OperationsAlertsSummary,
   PatientChartResponse,
   PatientDetail,
   PatientFileRecord,
@@ -53,9 +67,11 @@ import type {
   ProcedureCatalogItem,
   ProcedureQueryInput,
   RecordPaymentInput,
+  RecordStockMovementInput,
   RegisterClinicInput,
   ResetPasswordInput,
   ReversePaymentInput,
+  StockMovementRecord,
   SuggestedPlanItem,
   TeamMember,
   TreatmentPlanItemStatus,
@@ -64,7 +80,10 @@ import type {
   TwoFactorSetupResponse,
   UpdateAppointmentInput,
   UpdateClinicInput,
+  UpdateEquipmentInput,
+  UpdateInventoryItemInput,
   UpdateInvoiceInput,
+  UpdateLabCaseInput,
   UpdatePatientInput,
   UpdateProcedureInput,
   UpdateTreatmentPlanInput,
@@ -597,6 +616,87 @@ export const billingApi = {
       method: 'POST',
       body: input,
     }),
+};
+
+export const operationsApi = {
+  getAlerts: () => apiRequest<OperationsAlertsSummary>('/v1/operations/alerts'),
+
+  // Expenses
+  expenseSummary: () => apiRequest<ExpenseSummaryResponse>('/v1/expenses/summary'),
+  listExpenses: (query: Partial<ExpenseQueryInput> = {}) => {
+    const params = new URLSearchParams();
+    if (query.category) params.set('category', query.category);
+    if (query.from) params.set('from', query.from);
+    if (query.to) params.set('to', query.to);
+    if (query.query) params.set('query', query.query);
+    if (query.limit !== undefined) params.set('limit', String(query.limit));
+    if (query.offset !== undefined) params.set('offset', String(query.offset));
+    const qs = params.toString();
+    return apiRequest<ExpenseListResponse>(`/v1/expenses${qs ? `?${qs}` : ''}`);
+  },
+  createExpense: (input: CreateExpenseInput) =>
+    apiRequest<ExpenseRecord>('/v1/expenses', { method: 'POST', body: input }),
+  deleteExpense: async (id: string): Promise<void> => {
+    await apiRequest<unknown>(`/v1/expenses/${id}`, { method: 'DELETE' });
+  },
+  uploadExpenseReceipt: async (file: File): Promise<PatientFileRecord> => {
+    const formData = new FormData();
+    formData.append('file', file);
+    const res = await fetchAuthorizedWithRefresh(`${getApiBaseUrl()}/v1/expenses/receipt`, {
+      method: 'POST',
+      body: formData,
+    });
+    if (!res.ok) {
+      throw await parseErrorResponse(res);
+    }
+    return (await res.json()) as PatientFileRecord;
+  },
+  fetchReceiptBlobUrl: async (fileId: string): Promise<string> => {
+    const res = await fetchAuthorizedWithRefresh(
+      `${getApiBaseUrl()}/v1/expenses/receipts/${fileId}/content`,
+      { method: 'GET' },
+    );
+    if (!res.ok) {
+      throw await parseErrorResponse(res);
+    }
+    const blob = await res.blob();
+    return URL.createObjectURL(blob);
+  },
+
+  // Equipment
+  listEquipment: () => apiRequest<EquipmentRecord[]>('/v1/equipment'),
+  createEquipment: (input: CreateEquipmentInput) =>
+    apiRequest<EquipmentRecord>('/v1/equipment', { method: 'POST', body: input }),
+  updateEquipment: (id: string, input: UpdateEquipmentInput) =>
+    apiRequest<EquipmentRecord>(`/v1/equipment/${id}`, { method: 'PATCH', body: input }),
+  listMaintenanceLogs: (equipmentId: string) =>
+    apiRequest<EquipmentMaintenanceLogRecord[]>(`/v1/equipment/${equipmentId}/logs`),
+  recordMaintenance: (equipmentId: string, input: CreateMaintenanceLogInput) =>
+    apiRequest<{ equipment: EquipmentRecord; log: EquipmentMaintenanceLogRecord }>(
+      `/v1/equipment/${equipmentId}/maintenance`,
+      { method: 'POST', body: input },
+    ),
+
+  // Inventory
+  listInventory: () => apiRequest<InventoryItemRecord[]>('/v1/inventory'),
+  createInventoryItem: (input: CreateInventoryItemInput) =>
+    apiRequest<InventoryItemRecord>('/v1/inventory', { method: 'POST', body: input }),
+  updateInventoryItem: (id: string, input: UpdateInventoryItemInput) =>
+    apiRequest<InventoryItemRecord>(`/v1/inventory/${id}`, { method: 'PATCH', body: input }),
+  listStockMovements: (itemId: string) =>
+    apiRequest<StockMovementRecord[]>(`/v1/inventory/${itemId}/movements`),
+  recordStockMovement: (itemId: string, input: RecordStockMovementInput) =>
+    apiRequest<{ item: InventoryItemRecord; movement: StockMovementRecord }>(
+      `/v1/inventory/${itemId}/movements`,
+      { method: 'POST', body: input },
+    ),
+
+  // Lab Cases
+  listLabCases: () => apiRequest<LabCaseRecord[]>('/v1/lab-cases'),
+  createLabCase: (input: CreateLabCaseInput) =>
+    apiRequest<LabCaseRecord>('/v1/lab-cases', { method: 'POST', body: input }),
+  updateLabCase: (id: string, input: UpdateLabCaseInput) =>
+    apiRequest<LabCaseRecord>(`/v1/lab-cases/${id}`, { method: 'PATCH', body: input }),
 };
 
 export type { UserRole };

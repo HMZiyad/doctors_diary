@@ -9,6 +9,7 @@ export * from './errors';
 export * from './files';
 export * from './medical-history';
 export * from './money';
+export * from './operations';
 export * from './patients';
 export * from './procedures';
 export * from './roles';
