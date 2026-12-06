@@ -17,6 +17,7 @@ import { HealthModule } from './modules/health/health.module';
 import { OperationsModule } from './modules/operations/operations.module';
 import { PatientsModule } from './modules/patients/patients.module';
 import { ProceduresModule } from './modules/procedures/procedures.module';
+import { ReportsModule } from './modules/reports/reports.module';
 import { StorageModule } from './modules/storage/storage.module';
 import { TreatmentPlansModule } from './modules/treatment-plans/treatment-plans.module';
 import { UsersModule } from './modules/users/users.module';
@@ -46,7 +47,10 @@ import { VisitsModule } from './modules/visits/visits.module';
             },
             transport:
               env.NODE_ENV === 'development'
-                ? { target: 'pino-pretty', options: { singleLine: true, colorize: true } }
+                ? {
+                    target: 'pino-pretty',
+                    options: { singleLine: true, colorize: true },
+                  }
                 : undefined,
             customProps: (req) => ({
               requestId: (req as { id?: string }).id,
@@ -71,6 +75,7 @@ import { VisitsModule } from './modules/visits/visits.module';
     VisitsModule,
     BillingModule,
     OperationsModule,
+    ReportsModule,
   ],
   providers: [
     {

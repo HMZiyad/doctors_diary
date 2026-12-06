@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
@@ -24,7 +25,7 @@ import {
 } from 'lucide-react';
 import type { PatientSummary, Permission } from '@dental-crm/shared';
 import { Badge, Button, Input, ResponsiveSheet, Skeleton, cn, useToast } from '@dental-crm/ui';
-import { patientsApi } from '@/lib/api';
+import { patientsApi, reportsApi } from '@/lib/api';
 import { isPublicAuthPath, useAuth } from '@/lib/auth';
 import { useTheme } from './providers';
 
@@ -73,7 +74,12 @@ const NAV_ITEMS: readonly NavItem[] = [
     icon: BarChart3,
     requiredAnyPermissions: ['reports:financial', 'reports:clinical'],
   },
-  { href: '/settings', label: 'Settings', shortLabel: 'Settings', icon: Settings },
+  {
+    href: '/settings',
+    label: 'Settings',
+    shortLabel: 'Settings',
+    icon: Settings,
+  },
 ];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -86,11 +92,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [moreOpen, setMoreOpen] = React.useState(false);
   const [searchOpen, setSearchOpen] = React.useState(false);
   const [quickActionsOpen, setQuickActionsOpen] = React.useState(false);
+  const [notificationsOpen, setNotificationsOpen] = React.useState(false);
   const [searchQuery, setSearchQuery] = React.useState('');
   const [searchResults, setSearchResults] = React.useState<PatientSummary[]>([]);
   const [searchLoading, setSearchLoading] = React.useState(false);
 
   const onAuthRoute = isPublicAuthPath(pathname);
+
+  const notificationsQuery = useQuery({
+    queryKey: ['clinic-notifications', user?.id, clinic?.id],
+    queryFn: () => reportsApi.getNotifications(),
+    enabled: status === 'authenticated' && !onAuthRoute,
+    refetchInterval: 60_000,
+  });
+  const totalNotifications = notificationsQuery.data?.totalCount ?? 0;
 
   React.useEffect(() => {
     if (!searchOpen || !can('patients:read')) return;
@@ -341,15 +356,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <Button
               variant="ghost"
               size="icon"
-              aria-label="Notifications"
-              onClick={() =>
-                toast({
-                  title: 'All caught up',
-                  description: 'No urgent alerts right now.',
-                })
+              className="relative"
+              aria-label={
+                totalNotifications > 0
+                  ? `Notifications (${totalNotifications} active)`
+                  : 'Notifications'
               }
+              onClick={() => setNotificationsOpen(true)}
             >
               <Bell className="h-5 w-5" aria-hidden="true" />
+              {totalNotifications > 0 ? (
+                <span className="absolute top-1.5 right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-[var(--color-danger)] text-white text-[10px] font-bold flex items-center justify-center leading-none">
+                  {totalNotifications > 99 ? '99+' : totalNotifications}
+                </span>
+              ) : null}
             </Button>
 
             <Button
@@ -618,6 +638,50 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         ) : (
           <p className="text-sm text-[var(--color-text-secondary)]">
             Patient search requires patient directory access.
+          </p>
+        )}
+      </ResponsiveSheet>
+
+      {/* Clinic Notifications Sheet */}
+      <ResponsiveSheet
+        open={notificationsOpen}
+        onOpenChange={setNotificationsOpen}
+        title="Clinic Alerts & Notifications"
+        description={
+          totalNotifications > 0
+            ? `${totalNotifications} active alert item${totalNotifications === 1 ? '' : 's'} for your role.`
+            : 'All inventory, servicing, billing, and queue items look healthy.'
+        }
+      >
+        {notificationsQuery.isPending ? (
+          <Skeleton className="h-24 w-full" />
+        ) : notificationsQuery.data && notificationsQuery.data.items.length > 0 ? (
+          <ul className="space-y-2.5">
+            {notificationsQuery.data.items.map((item) => (
+              <li key={item.id}>
+                <Link
+                  href={item.href}
+                  onClick={() => setNotificationsOpen(false)}
+                  className="block rounded-[var(--radius-control)] border border-[var(--color-border)] p-3 hover:bg-[var(--color-surface-subtle)] transition-colors"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium text-[var(--color-text-primary)]">
+                        {item.title}
+                      </p>
+                      <p className="text-xs text-[var(--color-text-secondary)] mt-0.5">
+                        {item.description}
+                      </p>
+                    </div>
+                    <Badge tone={item.severity}>{item.count}</Badge>
+                  </div>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-[var(--color-text-secondary)]">
+            No urgent alerts right now. You are all caught up.
           </p>
         )}
       </ResponsiveSheet>

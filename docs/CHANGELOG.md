@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.8.0] - Phase 7: Dashboard Analytics & Reports
+- Added shared Phase 7 Zod report filter/export contracts and typed DTOs (`packages/shared/src/reports.ts`) for financial cash flow, receivables aging, clinical utilization, dashboard snapshots, and clinic notifications.
+- Implemented NestJS `ReportsModule` (`GET /v1/reports/financial`, `GET /v1/reports/clinical`, `GET /v1/reports/dashboard`, `GET /v1/reports/notifications`, and audit-logged CSV export `GET /v1/reports/export`) with strict RBAC (`reports:financial`, `reports:clinical`, `reports:export`) and PostgreSQL Row-Level Security isolation.
+- Built `/reports` analytics workspace with date range presets (`Today`, `This week`, `This month`, `This quarter`, `This year`, `Custom`), dentist filtering, plain-language summary banners, charts with accessible data-table toggles, 30/60/90+ aging receivables debtors list, CSV export downloads, and print/PDF layout.
+- Upgraded Home dashboard with live Monthly Performance metrics and replaced the header notification bell toast with a real-time role-scoped Notifications drawer (`AppShell`).
+
 ## [0.7.0] - Phase 6: Expenses, Equipment, Inventory & Lab Cases
 - Added shared Phase 6 Zod contracts (`packages/shared`) for clinic expenses, equipment maintenance, inventory consumables/batch movements, and dental lab cases.
 - Added `expenses`, `equipment`, `equipment_maintenance_logs`, `inventory_items`, `stock_movements`, and `lab_cases` PostgreSQL tables with Row-Level Security (`0006_phase6_operations.sql`) and Phase 6 demo seed data.

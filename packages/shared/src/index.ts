@@ -12,6 +12,7 @@ export * from './money';
 export * from './operations';
 export * from './patients';
 export * from './procedures';
+export * from './reports';
 export * from './roles';
 export * from './teeth';
 export * from './treatment-plans';

@@ -16,6 +16,7 @@ import {
   useToast,
 } from '@dental-crm/ui';
 import {
+  BarChart3,
   Building2,
   Calendar,
   CheckCircle2,
@@ -26,7 +27,7 @@ import {
   Users,
 } from 'lucide-react';
 import Link from 'next/link';
-import { appointmentsApi, billingApi, fetchApiHealth, operationsApi } from '@/lib/api';
+import { appointmentsApi, billingApi, fetchApiHealth, operationsApi, reportsApi } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { AppointmentStatusBadge } from '@/components/calendar/calendar-status';
 
@@ -36,6 +37,8 @@ export default function HomePage() {
   const canReadAppts = can('appointments:read');
   const canReadBilling = can('billing:read');
   const canReadOps = can('inventory:read');
+  const canReadReports = can('reports:financial') || can('reports:clinical');
+  const canReadSnapshot = canReadReports || can('patients:read');
   const healthQuery = useQuery({
     queryKey: ['api-health'],
     queryFn: fetchApiHealth,
@@ -55,6 +58,11 @@ export default function HomePage() {
     queryKey: ['operations-alerts'],
     queryFn: () => operationsApi.getAlerts(),
     enabled: canReadOps,
+  });
+  const dashboardQuery = useQuery({
+    queryKey: ['dashboard-snapshot'],
+    queryFn: () => reportsApi.getDashboardSnapshot(),
+    enabled: canReadSnapshot,
   });
 
   return (
@@ -103,12 +111,9 @@ export default function HomePage() {
         </div>
       </div>
 
-      <AlertBanner
-        tone="info"
-        title="Phase 6: Expenses, Equipment Maintenance, Inventory & Lab Cases active"
-      >
-        Low-stock consumable tracking, batch/expiry monitoring, equipment warranty &amp; calibration
-        logs, Kanban dental lab cases, and receipt-backed expenses are live.
+      <AlertBanner tone="info" title="Phase 7: Dashboard Analytics & Reports active">
+        Live financial P&amp;L, receivables aging, dentist production, chair utilization, clinical
+        analytics, header alerts, and CSV / printable PDF exports are ready.
       </AlertBanner>
 
       {healthQuery.isPending ? (
@@ -299,6 +304,75 @@ export default function HomePage() {
                 <Button variant="secondary" asChild>
                   <Link href="/clinic">Open Clinic Ops</Link>
                 </Button>
+              </CardContent>
+            </Card>
+          ) : null}
+
+          {canReadSnapshot ? (
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <BarChart3 className="h-5 w-5 text-[var(--color-primary)]" aria-hidden="true" />
+                  <span>Monthly Performance</span>
+                </CardTitle>
+                <CardDescription>
+                  {dashboardQuery.data
+                    ? `${dashboardQuery.data.monthRange.dateFrom} to ${dashboardQuery.data.monthRange.dateTo}`
+                    : 'Revenue, expenses, utilization & intake'}
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                {dashboardQuery.data ? (
+                  <div className="grid grid-cols-2 gap-2 text-xs">
+                    {dashboardQuery.data.financial ? (
+                      <>
+                        <div className="rounded-[var(--radius-control)] border border-[var(--color-border)] p-2.5">
+                          <p className="text-[var(--color-text-secondary)]">Net Cash Profit</p>
+                          <p className="text-base font-bold tabular-nums text-[var(--color-primary-dark)] dark:text-[var(--color-primary)]">
+                            {formatMoney(
+                              dashboardQuery.data.financial.monthNetProfit,
+                              dashboardQuery.data.currency,
+                            )}
+                          </p>
+                        </div>
+                        <div className="rounded-[var(--radius-control)] border border-[var(--color-border)] p-2.5">
+                          <p className="text-[var(--color-text-secondary)]">Month Expenses</p>
+                          <p className="text-base font-bold tabular-nums text-[var(--color-text-primary)]">
+                            {formatMoney(
+                              dashboardQuery.data.financial.monthExpenses,
+                              dashboardQuery.data.currency,
+                            )}
+                          </p>
+                        </div>
+                      </>
+                    ) : null}
+                    {dashboardQuery.data.clinical ? (
+                      <>
+                        <div className="rounded-[var(--radius-control)] border border-[var(--color-border)] p-2.5">
+                          <p className="text-[var(--color-text-secondary)]">New Patients</p>
+                          <p className="text-base font-bold tabular-nums text-[var(--color-text-primary)]">
+                            {dashboardQuery.data.clinical.monthNewPatients}
+                          </p>
+                        </div>
+                        <div className="rounded-[var(--radius-control)] border border-[var(--color-border)] p-2.5">
+                          <p className="text-[var(--color-text-secondary)]">Chair Utilization</p>
+                          <p className="text-base font-bold tabular-nums text-emerald-700 dark:text-emerald-400">
+                            {dashboardQuery.data.clinical.monthUtilizationPct}%
+                          </p>
+                        </div>
+                      </>
+                    ) : null}
+                  </div>
+                ) : (
+                  <p className="text-sm text-[var(--color-text-secondary)]">
+                    Review revenue vs expenses, aging receivables, and clinical metrics.
+                  </p>
+                )}
+                {canReadReports ? (
+                  <Button variant="secondary" asChild>
+                    <Link href="/reports">Open Reports</Link>
+                  </Button>
+                ) : null}
               </CardContent>
             </Card>
           ) : null}

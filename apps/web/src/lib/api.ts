@@ -12,7 +12,9 @@ import type {
   ChangePasswordInput,
   ChartEntryRecord,
   ChartQueryInput,
+  ClinicNotificationsDto,
   ClinicProfile,
+  ClinicalReportDto,
   CloseCashRegisterInput,
   ConsentRecord,
   CreateAppointmentInput,
@@ -33,6 +35,7 @@ import type {
   CreateVisitInput,
   DailyCashClosingRecord,
   DailyCashSummaryResponse,
+  DashboardSnapshotDto,
   DayQueueResponse,
   Disable2faInput,
   DuplicateCheckQuery,
@@ -45,6 +48,7 @@ import type {
   ExpenseRecord,
   ExpenseSummaryResponse,
   FileKind,
+  FinancialReportDto,
   ForgotPasswordInput,
   InventoryItemRecord,
   InvoiceListResponse,
@@ -69,6 +73,8 @@ import type {
   RecordPaymentInput,
   RecordStockMovementInput,
   RegisterClinicInput,
+  ReportExportQueryInput,
+  ReportsFilterInput,
   ResetPasswordInput,
   ReversePaymentInput,
   StockMovementRecord,
@@ -265,7 +271,10 @@ export const authApi = {
       skipAuthRefresh: true,
     }),
   logout: async (): Promise<void> => {
-    await apiRequest<unknown>('/v1/auth/logout', { method: 'POST', skipAuthRefresh: true });
+    await apiRequest<unknown>('/v1/auth/logout', {
+      method: 'POST',
+      skipAuthRefresh: true,
+    });
   },
   logoutAll: async (): Promise<void> => {
     await apiRequest<unknown>('/v1/auth/logout-all', { method: 'POST' });
@@ -275,13 +284,25 @@ export const authApi = {
   revokeSession: async (id: string): Promise<void> => {
     await apiRequest<unknown>(`/v1/auth/sessions/${id}`, { method: 'DELETE' });
   },
-  setup2fa: () => apiRequest<TwoFactorSetupResponse>('/v1/auth/2fa/setup', { method: 'POST' }),
+  setup2fa: () =>
+    apiRequest<TwoFactorSetupResponse>('/v1/auth/2fa/setup', {
+      method: 'POST',
+    }),
   enable2fa: (input: Enable2faInput) =>
-    apiRequest<{ totpEnabled: true }>('/v1/auth/2fa/enable', { method: 'POST', body: input }),
+    apiRequest<{ totpEnabled: true }>('/v1/auth/2fa/enable', {
+      method: 'POST',
+      body: input,
+    }),
   disable2fa: (input: Disable2faInput) =>
-    apiRequest<{ totpEnabled: false }>('/v1/auth/2fa/disable', { method: 'POST', body: input }),
+    apiRequest<{ totpEnabled: false }>('/v1/auth/2fa/disable', {
+      method: 'POST',
+      body: input,
+    }),
   changePassword: (input: ChangePasswordInput) =>
-    apiRequest<{ ok: true }>('/v1/auth/change-password', { method: 'POST', body: input }),
+    apiRequest<{ ok: true }>('/v1/auth/change-password', {
+      method: 'POST',
+      body: input,
+    }),
   forgotPassword: (input: ForgotPasswordInput) =>
     apiRequest<{ ok: true; message: string }>('/v1/auth/forgot-password', {
       method: 'POST',
@@ -354,7 +375,10 @@ export const patientsApi = {
     apiRequest<PatientDetail>('/v1/patients', { method: 'POST', body: input }),
   get: (id: string) => apiRequest<PatientDetail>(`/v1/patients/${id}`),
   update: (id: string, input: UpdatePatientInput) =>
-    apiRequest<PatientDetail>(`/v1/patients/${id}`, { method: 'PATCH', body: input }),
+    apiRequest<PatientDetail>(`/v1/patients/${id}`, {
+      method: 'PATCH',
+      body: input,
+    }),
   archive: (id: string) =>
     apiRequest<PatientDetail>(`/v1/patients/${id}/archive`, { method: 'POST' }),
   restore: (id: string) =>
@@ -370,7 +394,10 @@ export const patientsApi = {
     apiRequest<MedicalHistoryRevision[]>(`/v1/patients/${id}/medical-history/revisions`),
   listConsents: (id: string) => apiRequest<ConsentRecord[]>(`/v1/patients/${id}/consents`),
   createConsent: (id: string, input: CreateConsentInput) =>
-    apiRequest<ConsentRecord>(`/v1/patients/${id}/consents`, { method: 'POST', body: input }),
+    apiRequest<ConsentRecord>(`/v1/patients/${id}/consents`, {
+      method: 'POST',
+      body: input,
+    }),
   exportPatient: (id: string) => apiRequest<Record<string, unknown>>(`/v1/patients/${id}/export`),
 };
 
@@ -448,9 +475,15 @@ export const proceduresApi = {
     return apiRequest<ProcedureCatalogItem[]>(`/v1/procedures${qs ? `?${qs}` : ''}`);
   },
   create: (input: CreateProcedureInput) =>
-    apiRequest<ProcedureCatalogItem>('/v1/procedures', { method: 'POST', body: input }),
+    apiRequest<ProcedureCatalogItem>('/v1/procedures', {
+      method: 'POST',
+      body: input,
+    }),
   update: (id: string, input: UpdateProcedureInput) =>
-    apiRequest<ProcedureCatalogItem>(`/v1/procedures/${id}`, { method: 'PATCH', body: input }),
+    apiRequest<ProcedureCatalogItem>(`/v1/procedures/${id}`, {
+      method: 'PATCH',
+      body: input,
+    }),
   archive: async (id: string): Promise<void> => {
     await apiRequest<unknown>(`/v1/procedures/${id}`, { method: 'DELETE' });
   },
@@ -590,11 +623,17 @@ export const billingApi = {
   createInvoice: (input: CreateInvoiceInput) =>
     apiRequest<InvoiceRecord>('/v1/invoices', { method: 'POST', body: input }),
   updateDraftInvoice: (id: string, input: UpdateInvoiceInput) =>
-    apiRequest<InvoiceRecord>(`/v1/invoices/${id}`, { method: 'PATCH', body: input }),
+    apiRequest<InvoiceRecord>(`/v1/invoices/${id}`, {
+      method: 'PATCH',
+      body: input,
+    }),
   issueInvoice: (id: string) =>
     apiRequest<InvoiceRecord>(`/v1/invoices/${id}/issue`, { method: 'POST' }),
   voidInvoice: (id: string, input: VoidInvoiceInput) =>
-    apiRequest<InvoiceRecord>(`/v1/invoices/${id}/void`, { method: 'POST', body: input }),
+    apiRequest<InvoiceRecord>(`/v1/invoices/${id}/void`, {
+      method: 'POST',
+      body: input,
+    }),
   recordPayment: (invoiceId: string, input: RecordPaymentInput) =>
     apiRequest<{ payment: PaymentRecord; invoice: InvoiceRecord }>(
       `/v1/invoices/${invoiceId}/payments`,
@@ -666,23 +705,38 @@ export const operationsApi = {
   // Equipment
   listEquipment: () => apiRequest<EquipmentRecord[]>('/v1/equipment'),
   createEquipment: (input: CreateEquipmentInput) =>
-    apiRequest<EquipmentRecord>('/v1/equipment', { method: 'POST', body: input }),
+    apiRequest<EquipmentRecord>('/v1/equipment', {
+      method: 'POST',
+      body: input,
+    }),
   updateEquipment: (id: string, input: UpdateEquipmentInput) =>
-    apiRequest<EquipmentRecord>(`/v1/equipment/${id}`, { method: 'PATCH', body: input }),
+    apiRequest<EquipmentRecord>(`/v1/equipment/${id}`, {
+      method: 'PATCH',
+      body: input,
+    }),
   listMaintenanceLogs: (equipmentId: string) =>
     apiRequest<EquipmentMaintenanceLogRecord[]>(`/v1/equipment/${equipmentId}/logs`),
   recordMaintenance: (equipmentId: string, input: CreateMaintenanceLogInput) =>
-    apiRequest<{ equipment: EquipmentRecord; log: EquipmentMaintenanceLogRecord }>(
-      `/v1/equipment/${equipmentId}/maintenance`,
-      { method: 'POST', body: input },
-    ),
+    apiRequest<{
+      equipment: EquipmentRecord;
+      log: EquipmentMaintenanceLogRecord;
+    }>(`/v1/equipment/${equipmentId}/maintenance`, {
+      method: 'POST',
+      body: input,
+    }),
 
   // Inventory
   listInventory: () => apiRequest<InventoryItemRecord[]>('/v1/inventory'),
   createInventoryItem: (input: CreateInventoryItemInput) =>
-    apiRequest<InventoryItemRecord>('/v1/inventory', { method: 'POST', body: input }),
+    apiRequest<InventoryItemRecord>('/v1/inventory', {
+      method: 'POST',
+      body: input,
+    }),
   updateInventoryItem: (id: string, input: UpdateInventoryItemInput) =>
-    apiRequest<InventoryItemRecord>(`/v1/inventory/${id}`, { method: 'PATCH', body: input }),
+    apiRequest<InventoryItemRecord>(`/v1/inventory/${id}`, {
+      method: 'PATCH',
+      body: input,
+    }),
   listStockMovements: (itemId: string) =>
     apiRequest<StockMovementRecord[]>(`/v1/inventory/${itemId}/movements`),
   recordStockMovement: (itemId: string, input: RecordStockMovementInput) =>
@@ -696,7 +750,59 @@ export const operationsApi = {
   createLabCase: (input: CreateLabCaseInput) =>
     apiRequest<LabCaseRecord>('/v1/lab-cases', { method: 'POST', body: input }),
   updateLabCase: (id: string, input: UpdateLabCaseInput) =>
-    apiRequest<LabCaseRecord>(`/v1/lab-cases/${id}`, { method: 'PATCH', body: input }),
+    apiRequest<LabCaseRecord>(`/v1/lab-cases/${id}`, {
+      method: 'PATCH',
+      body: input,
+    }),
+};
+
+function buildReportQueryString(filter: Partial<ReportsFilterInput>): string {
+  const params = new URLSearchParams();
+  if (filter.preset) params.set('preset', filter.preset);
+  if (filter.dateFrom) params.set('dateFrom', filter.dateFrom);
+  if (filter.dateTo) params.set('dateTo', filter.dateTo);
+  if (filter.dentistId) params.set('dentistId', filter.dentistId);
+  if (filter.groupBy) params.set('groupBy', filter.groupBy);
+  return params.toString();
+}
+
+export const reportsApi = {
+  getDashboardSnapshot: () => apiRequest<DashboardSnapshotDto>('/v1/reports/dashboard'),
+  getNotifications: () => apiRequest<ClinicNotificationsDto>('/v1/reports/notifications'),
+  getFinancial: (filter: Partial<ReportsFilterInput>) => {
+    const qs = buildReportQueryString(filter);
+    return apiRequest<FinancialReportDto>(`/v1/reports/financial${qs ? `?${qs}` : ''}`);
+  },
+  getClinical: (filter: Partial<ReportsFilterInput>) => {
+    const qs = buildReportQueryString(filter);
+    return apiRequest<ClinicalReportDto>(`/v1/reports/clinical${qs ? `?${qs}` : ''}`);
+  },
+  downloadCsv: async (query: Partial<ReportExportQueryInput>): Promise<void> => {
+    const params = new URLSearchParams(buildReportQueryString(query));
+    if (query.dataset) params.set('dataset', query.dataset);
+    const res = await fetchAuthorizedWithRefresh(
+      `${getApiBaseUrl()}/v1/reports/export?${params.toString()}`,
+      { method: 'GET' },
+    );
+    if (!res.ok) {
+      throw await parseErrorResponse(res);
+    }
+    const disposition = res.headers.get('content-disposition') ?? '';
+    const match = /filename="([^"]+)"/.exec(disposition);
+    const filename = match?.[1] ?? `dental-crm-${query.dataset ?? 'revenue'}.csv`;
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    try {
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  },
 };
 
 export type { UserRole };

@@ -170,3 +170,15 @@ Base URL (via reverse proxy): `/api/v1` (or direct in dev: `http://localhost:400
 | `GET` | `/v1/lab-cases` | `inventory:read` | List dental lab cases with patient and overdue flags |
 | `POST` | `/v1/lab-cases` | `inventory:write` | Create dental lab case (`sent`) linked optionally to patient and teeth |
 | `PATCH` | `/v1/lab-cases/:id` | `inventory:write` | Advance lab case status (`sent` → `in_progress` → `received` → `fitted`) |
+
+---
+
+## Dashboard Analytics, Reports & Notifications (Phase 7)
+
+| Method | Path | Auth / Permission | Description |
+|---|---|---|---|
+| `GET` | `/v1/reports/dashboard` | Authenticated user (role-scoped) | Monthly P&L summary (`reports:financial`) and clinical intake/utilization snapshot (`reports:clinical`/`patients:read`) |
+| `GET` | `/v1/reports/notifications` | Authenticated user (role-scoped) | Live clinic notifications (low stock, expiring batches, overdue equipment/lab cases, overdue invoices, waiting reception queue) |
+| `GET` | `/v1/reports/financial` | `reports:financial` | Cash-flow time series, billed vs collected, net profit, dentist & procedure production, payment mix, expense breakdown, and 30/60/90+ receivables aging |
+| `GET` | `/v1/reports/clinical` | `reports:clinical` | New patients & referral sources, chair utilization, treatment plan acceptance, appointment outcomes, and common procedures |
+| `GET` | `/v1/reports/export` | `reports:export` | Audit-logged RFC 4180 CSV download (`dataset=revenue\|expenses\|receivables\|procedures\|dentists`) |
