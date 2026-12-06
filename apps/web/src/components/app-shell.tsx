@@ -104,8 +104,50 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [searchQuery, setSearchQuery] = React.useState('');
   const [searchResults, setSearchResults] = React.useState<PatientSummary[]>([]);
   const [searchLoading, setSearchLoading] = React.useState(false);
+  const [pendingHref, setPendingHref] = React.useState<string | null>(null);
+  const prefetchedRef = React.useRef<Set<string>>(new Set());
 
   const onAuthRoute = isPublicAuthPath(pathname);
+
+  const visibleNavItems = React.useMemo(
+    () =>
+      NAV_ITEMS.filter(
+        (item) => !item.requiredAnyPermissions || item.requiredAnyPermissions.some((p) => can(p)),
+      ),
+    [can],
+  );
+
+  React.useEffect(() => {
+    setPendingHref(null);
+  }, [pathname]);
+
+  const prefetchRoute = React.useCallback(
+    (href: string) => {
+      if (prefetchedRef.current.has(href)) return;
+      prefetchedRef.current.add(href);
+      router.prefetch(href);
+    },
+    [router],
+  );
+
+  // Quietly pre-warm sidebar routes after initial render so tab switching feels instant.
+  React.useEffect(() => {
+    if (onAuthRoute || status !== 'authenticated') return;
+    const targets = visibleNavItems.map((item) => item.href).filter((href) => href !== pathname);
+    const timers: number[] = [];
+    targets.forEach((href, index) => {
+      const timer = window.setTimeout(
+        () => {
+          prefetchRoute(href);
+        },
+        400 + index * 180,
+      );
+      timers.push(timer);
+    });
+    return () => {
+      timers.forEach((timer) => window.clearTimeout(timer));
+    };
+  }, [onAuthRoute, status, visibleNavItems, pathname, prefetchRoute]);
 
   const notificationsQuery = useQuery({
     queryKey: ['clinic-notifications', user?.id, clinic?.id],
@@ -190,9 +232,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     );
   }
 
-  const visibleNavItems = NAV_ITEMS.filter(
-    (item) => !item.requiredAnyPermissions || item.requiredAnyPermissions.some((p) => can(p)),
-  );
   const phonePrimaryItems = visibleNavItems.slice(0, 4);
   const phoneMoreItems = visibleNavItems.slice(4);
 
@@ -205,7 +244,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     });
   };
 
-  const isActive = (href: string) => (href === '/' ? pathname === '/' : pathname.startsWith(href));
+  const isActive = (href: string) => {
+    const target = pendingHref ?? pathname;
+    return href === '/' ? target === '/' : target.startsWith(href);
+  };
 
   return (
     <div className="min-h-dvh flex flex-col md:flex-row bg-[var(--color-bg)] text-[var(--color-text-primary)]">
@@ -264,6 +306,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 aria-label={item.label}
                 title={!railExpanded ? item.label : undefined}
                 aria-current={active ? 'page' : undefined}
+                onMouseEnter={() => prefetchRoute(item.href)}
+                onFocus={() => prefetchRoute(item.href)}
+                onClick={() => {
+                  if (item.href !== pathname) setPendingHref(item.href);
+                }}
                 className={cn(
                   'min-h-[44px] px-3 rounded-[var(--radius-control)] flex items-center gap-3 text-sm font-medium transition-colors',
                   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]',
@@ -431,6 +478,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <Link
                   href={item.href}
                   aria-current={active ? 'page' : undefined}
+                  onMouseEnter={() => prefetchRoute(item.href)}
+                  onClick={() => {
+                    if (item.href !== pathname) setPendingHref(item.href);
+                  }}
                   className={cn(
                     'min-h-[56px] flex flex-col items-center justify-center gap-1 text-xs font-medium',
                     'focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[var(--color-focus-ring)]',

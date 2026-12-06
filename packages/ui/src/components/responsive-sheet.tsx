@@ -12,6 +12,7 @@ export interface ResponsiveSheetProps {
   title: string;
   description?: string;
   desktopMode?: 'drawer' | 'dialog';
+  size?: 'md' | 'lg';
   children: React.ReactNode;
   footer?: React.ReactNode;
 }
@@ -22,6 +23,7 @@ export function ResponsiveSheet({
   title,
   description,
   desktopMode = 'drawer',
+  size = 'md',
   children,
   footer,
 }: ResponsiveSheetProps) {
@@ -37,8 +39,14 @@ export function ResponsiveSheet({
             'inset-x-0 bottom-0 max-h-[90dvh] rounded-t-[var(--radius-sheet)] pb-[env(safe-area-inset-bottom)]',
             // Tablet & Desktop: side drawer or centered dialog
             desktopMode === 'drawer'
-              ? 'md:inset-y-0 md:right-0 md:left-auto md:bottom-0 md:w-full md:max-w-md md:max-h-none md:rounded-t-none md:rounded-l-[var(--radius-sheet)]'
-              : 'md:inset-auto md:left-1/2 md:top-1/2 md:-translate-x-1/2 md:-translate-y-1/2 md:w-full md:max-w-lg md:max-h-[85vh] md:rounded-[var(--radius-sheet)]',
+              ? cn(
+                  'md:inset-y-0 md:right-0 md:left-auto md:bottom-0 md:w-full md:max-h-none md:rounded-t-none md:rounded-l-[var(--radius-sheet)]',
+                  size === 'lg' ? 'md:max-w-2xl' : 'md:max-w-md',
+                )
+              : cn(
+                  'md:inset-auto md:left-1/2 md:top-1/2 md:-translate-x-1/2 md:-translate-y-1/2 md:w-full md:max-h-[85vh] md:rounded-[var(--radius-sheet)]',
+                  size === 'lg' ? 'md:max-w-2xl' : 'md:max-w-lg',
+                ),
           )}
         >
           <div className="flex items-start justify-between gap-4 border-b border-[var(--color-border)] p-4 md:p-5">

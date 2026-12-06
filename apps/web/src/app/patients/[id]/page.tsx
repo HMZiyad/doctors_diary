@@ -6,6 +6,7 @@ import type {
   MedicalHistoryRecord,
   PatientDetail,
   PractitionerSummary,
+  PrescriptionRecord,
   ProcedureCatalogItem,
   TreatmentPlanItemRecord,
 } from '@dental-crm/shared';
@@ -56,6 +57,8 @@ import { FilesTab } from '@/components/patients/files-tab';
 import { MedicalHistoryTab } from '@/components/patients/medical-history-tab';
 import { PatientBillingTab } from '@/components/patients/patient-billing-tab';
 import { PatientFormSheet } from '@/components/patients/patient-form-sheet';
+import { PrescriptionComposerSheet } from '@/components/patients/prescription-composer-sheet';
+import { PrescriptionPrintSheet } from '@/components/patients/prescription-print-sheet';
 import { PrescriptionsTab } from '@/components/patients/prescriptions-tab';
 import { TreatmentPlansTab } from '@/components/patients/treatment-plans-tab';
 import { VisitsTab } from '@/components/patients/visits-tab';
@@ -111,6 +114,7 @@ function PatientDetailInner() {
   const canEditPrices = can('billing:edit_prices');
 
   const initialTabParam = searchParams.get('tab');
+  const initialWriteParam = searchParams.get('write') === '1';
   const initialAppointmentId = searchParams.get('appointmentId');
 
   const [patient, setPatient] = React.useState<PatientDetail | null>(null);
@@ -127,12 +131,20 @@ function PatientDetailInner() {
   const [archiving, setArchiving] = React.useState(false);
   const [bookOpen, setBookOpen] = React.useState(false);
   const [bookPrefill, setBookPrefill] = React.useState<AppointmentPrefill | undefined>(undefined);
+  const [quickRxOpen, setQuickRxOpen] = React.useState(false);
+  const [quickPrintRx, setQuickPrintRx] = React.useState<PrescriptionRecord | null>(null);
+  const [quickAutoPrint, setQuickAutoPrint] = React.useState(false);
+  const [rxRefreshKey, setRxRefreshKey] = React.useState(0);
+  const [autoOpenRxWrite, setAutoOpenRxWrite] = React.useState(false);
 
   React.useEffect(() => {
     if (initialTabParam === 'visits' && canReadVisits) {
       setActiveTab('visits');
     } else if (initialTabParam === 'prescriptions' && canReadVisits) {
       setActiveTab('prescriptions');
+      if (initialWriteParam && canWriteVisits) {
+        setAutoOpenRxWrite(true);
+      }
     } else if (initialTabParam === 'chart' && canReadChart) {
       setActiveTab('chart');
     } else if (initialTabParam === 'plans' && canReadPlans) {
@@ -140,7 +152,15 @@ function PatientDetailInner() {
     } else if (initialTabParam === 'billing' && canReadBilling) {
       setActiveTab('billing');
     }
-  }, [initialTabParam, canReadVisits, canReadChart, canReadPlans, canReadBilling]);
+  }, [
+    initialTabParam,
+    initialWriteParam,
+    canReadVisits,
+    canWriteVisits,
+    canReadChart,
+    canReadPlans,
+    canReadBilling,
+  ]);
 
   const loadPatient = React.useCallback(async () => {
     if (!canRead || !patientId) return;
@@ -323,6 +343,12 @@ function PatientDetailInner() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {canWriteVisits ? (
+              <Button size="sm" variant="secondary" onClick={() => setQuickRxOpen(true)}>
+                <Pill className="h-4 w-4" aria-hidden="true" />
+                Prescribe
+              </Button>
+            ) : null}
             {canWriteAppts ? (
               <Button size="sm" onClick={() => openBookForPatient()}>
                 <CalendarPlus className="h-4 w-4" aria-hidden="true" />
@@ -559,6 +585,19 @@ function PatientDetailInner() {
                   Open Visits &amp; Notes
                 </Button>
               ) : null}
+              {canReadVisits ? (
+                <Button
+                  variant="secondary"
+                  className="w-full justify-start"
+                  onClick={() => {
+                    setActiveTab('prescriptions');
+                    if (canWriteVisits) setAutoOpenRxWrite(true);
+                  }}
+                >
+                  <Pill className="h-4 w-4" aria-hidden="true" />
+                  {canWriteVisits ? 'Write & Print Prescription' : 'View Prescriptions'}
+                </Button>
+              ) : null}
               {canReadAppts ? (
                 <div className="pt-2 border-t border-[var(--color-border)] space-y-2">
                   <p className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-secondary)]">
@@ -653,12 +692,18 @@ function PatientDetailInner() {
           patientId={patient.id}
           patientName={patient.name}
           patientChartNumber={patient.chartNumber}
+          patientDob={patient.dob}
+          patientSex={patient.sex}
+          patientPhone={patient.phone}
           patientAllergies={patient.allergies}
           clinicName={clinic?.name ?? 'Dental Clinic'}
           clinicPhone={clinic?.phone}
           clinicAddress={clinic?.address}
           clinicLicense={clinic?.licenseNumber}
           canWrite={canWriteVisits}
+          autoOpenWrite={autoOpenRxWrite}
+          onAutoOpenHandled={() => setAutoOpenRxWrite(false)}
+          refreshTrigger={rxRefreshKey}
         />
       ) : null}
 
@@ -686,6 +731,46 @@ function PatientDetailInner() {
       ) : null}
 
       {activeTab === 'files' ? <FilesTab patientId={patient.id} canEdit={canWrite} /> : null}
+
+      <PrescriptionComposerSheet
+        open={quickRxOpen}
+        onOpenChange={setQuickRxOpen}
+        patient={{
+          id: patient.id,
+          name: patient.name,
+          chartNumber: patient.chartNumber,
+          dob: patient.dob,
+          sex: patient.sex,
+          phone: patient.phone,
+          allergies: patient.allergies,
+        }}
+        onSaved={(created, meta) => {
+          setRxRefreshKey((k) => k + 1);
+          if (meta.printAfterSave) {
+            setQuickAutoPrint(true);
+            setQuickPrintRx(created);
+          }
+        }}
+      />
+
+      <PrescriptionPrintSheet
+        rx={quickPrintRx}
+        autoPrint={quickAutoPrint}
+        onClose={() => {
+          setQuickPrintRx(null);
+          setQuickAutoPrint(false);
+        }}
+        patientName={patient.name}
+        patientChartNumber={patient.chartNumber}
+        patientDob={patient.dob}
+        patientSex={patient.sex}
+        patientPhone={patient.phone}
+        patientAllergies={patient.allergies}
+        clinicName={clinic?.name ?? 'Dental Clinic'}
+        clinicPhone={clinic?.phone}
+        clinicAddress={clinic?.address}
+        clinicLicense={clinic?.licenseNumber}
+      />
 
       <PatientFormSheet
         open={editOpen}

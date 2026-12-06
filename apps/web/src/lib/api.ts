@@ -229,6 +229,17 @@ interface RequestOptions {
   skipAuthRefresh?: boolean;
 }
 
+async function parseJsonBodyOrNull<T>(res: Response): Promise<T> {
+  if (res.status === 204) {
+    return undefined as T;
+  }
+  const text = await res.text();
+  if (!text.trim()) {
+    return null as T;
+  }
+  return JSON.parse(text) as T;
+}
+
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const { method = 'GET', body, skipAuthRefresh = false } = options;
 
@@ -257,11 +268,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
     throw await parseErrorResponse(res);
   }
 
-  if (res.status === 204) {
-    return undefined as T;
-  }
-
-  return (await res.json()) as T;
+  return parseJsonBodyOrNull<T>(res);
 }
 
 export async function fetchApiHealth(): Promise<ApiHealthResponse> {
@@ -270,7 +277,7 @@ export async function fetchApiHealth(): Promise<ApiHealthResponse> {
   if (!res.ok) {
     throw new Error(`Health check returned ${res.status}`);
   }
-  return (await res.json()) as ApiHealthResponse;
+  return parseJsonBodyOrNull<ApiHealthResponse>(res);
 }
 
 export interface MeResponse {
@@ -486,7 +493,7 @@ export const filesApi = {
     if (!res.ok) {
       throw await parseErrorResponse(res);
     }
-    return (await res.json()) as PatientFileRecord;
+    return parseJsonBodyOrNull<PatientFileRecord>(res);
   },
   updateMetadata: (fileId: string, input: UpdateFileMetadataInput) =>
     apiRequest<PatientFileRecord>(`/v1/files/${fileId}`, { method: 'PATCH', body: input }),
@@ -730,7 +737,7 @@ export const operationsApi = {
     if (!res.ok) {
       throw await parseErrorResponse(res);
     }
-    return (await res.json()) as PatientFileRecord;
+    return parseJsonBodyOrNull<PatientFileRecord>(res);
   },
   fetchReceiptBlobUrl: async (fileId: string): Promise<string> => {
     const res = await fetchAuthorizedWithRefresh(
@@ -938,8 +945,7 @@ async function portalRequest<T>(
   if (!res.ok) {
     throw await parseErrorResponse(res);
   }
-  if (res.status === 204) return undefined as T;
-  return (await res.json()) as T;
+  return parseJsonBodyOrNull<T>(res);
 }
 
 export const portalApi = {

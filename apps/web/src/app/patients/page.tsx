@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import type { PatientDetail, PatientSummary } from '@dental-crm/shared';
+import type { PatientDetail, PatientSummary, PrescriptionRecord } from '@dental-crm/shared';
 import {
   AlertBanner,
   Badge,
@@ -12,9 +12,14 @@ import {
   ResponsiveTable,
   SkeletonCard,
 } from '@dental-crm/ui';
-import { AlertTriangle, Phone, Plus, Search, Stethoscope, Users } from 'lucide-react';
+import { AlertTriangle, Phone, Pill, Plus, Search, Stethoscope, Users } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { PatientFormSheet } from '@/components/patients/patient-form-sheet';
+import {
+  PrescriptionComposerSheet,
+  type PrescriptionComposerPatient,
+} from '@/components/patients/prescription-composer-sheet';
+import { PrescriptionPrintSheet } from '@/components/patients/prescription-print-sheet';
 import { patientsApi } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 
@@ -31,13 +36,26 @@ function calculateAge(dob: string | null): string | null {
   return age >= 0 ? `${age}y` : null;
 }
 
+function toComposerPatient(patient: PatientSummary): PrescriptionComposerPatient {
+  return {
+    id: patient.id,
+    name: patient.name,
+    chartNumber: patient.chartNumber,
+    dob: patient.dob,
+    sex: patient.sex,
+    phone: patient.phone,
+    allergies: patient.allergies,
+  };
+}
+
 function PatientsContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { can } = useAuth();
+  const { can, clinic } = useAuth();
 
   const canRead = can('patients:read');
   const canWrite = can('patients:write');
+  const canPrescribe = can('clinical_notes:write');
 
   const [query, setQuery] = React.useState('');
   const [debouncedQuery, setDebouncedQuery] = React.useState('');
@@ -47,6 +65,13 @@ function PatientsContent() {
   const [loading, setLoading] = React.useState(true);
   const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
   const [createOpen, setCreateOpen] = React.useState(searchParams.get('new') === '1');
+  const [rxOpen, setRxOpen] = React.useState(false);
+  const [rxPatient, setRxPatient] = React.useState<PrescriptionComposerPatient | null>(null);
+  const [printState, setPrintState] = React.useState<{
+    rx: PrescriptionRecord;
+    patient: PrescriptionComposerPatient;
+    autoPrint: boolean;
+  } | null>(null);
 
   React.useEffect(() => {
     if (searchParams.get('new') === '1' && canWrite) {
@@ -102,12 +127,26 @@ function PatientsContent() {
           </p>
         </div>
 
-        {canWrite ? (
-          <Button onClick={() => setCreateOpen(true)}>
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            New patient
-          </Button>
-        ) : null}
+        <div className="flex flex-wrap items-center gap-2">
+          {canPrescribe ? (
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setRxPatient(null);
+                setRxOpen(true);
+              }}
+            >
+              <Pill className="h-4 w-4" aria-hidden="true" />
+              Write Prescription
+            </Button>
+          ) : null}
+          {canWrite ? (
+            <Button onClick={() => setCreateOpen(true)}>
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              New patient
+            </Button>
+          ) : null}
+        </div>
       </div>
 
       {/* Always-visible search & filter bar */}
@@ -249,6 +288,36 @@ function PatientsContent() {
                 </div>
               ),
             },
+            ...(canPrescribe
+              ? [
+                  {
+                    key: 'actions',
+                    header: 'Actions',
+                    align: 'right' as const,
+                    render: (p: PatientSummary) => (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="secondary"
+                        aria-label={`Prescribe for ${p.name}`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setRxPatient(toComposerPatient(p));
+                          setRxOpen(true);
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.stopPropagation();
+                          }
+                        }}
+                      >
+                        <Pill className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Prescribe</span>
+                      </Button>
+                    ),
+                  },
+                ]
+              : []),
           ]}
           renderMobileCard={(p) => {
             const age = calculateAge(p.dob);
@@ -288,6 +357,28 @@ function PatientsContent() {
                     {p.deletedAt ? <Badge tone="neutral">Archived</Badge> : null}
                   </div>
                 ) : null}
+                {canPrescribe ? (
+                  <div className="pt-1 flex justify-end">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setRxPatient(toComposerPatient(p));
+                        setRxOpen(true);
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.stopPropagation();
+                        }
+                      }}
+                    >
+                      <Pill className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Prescribe</span>
+                    </Button>
+                  </div>
+                ) : null}
               </div>
             );
           }}
@@ -295,6 +386,34 @@ function PatientsContent() {
       )}
 
       <PatientFormSheet open={createOpen} onOpenChange={setCreateOpen} onSaved={handleCreated} />
+
+      <PrescriptionComposerSheet
+        open={rxOpen}
+        onOpenChange={setRxOpen}
+        patient={rxPatient}
+        allowPatientSelect={!rxPatient}
+        onSaved={(created, meta) => {
+          if (meta.printAfterSave) {
+            setPrintState({ rx: created, patient: meta.patient, autoPrint: true });
+          }
+        }}
+      />
+
+      <PrescriptionPrintSheet
+        rx={printState?.rx ?? null}
+        autoPrint={printState?.autoPrint ?? false}
+        onClose={() => setPrintState(null)}
+        patientName={printState?.patient.name ?? ''}
+        patientChartNumber={printState?.patient.chartNumber ?? ''}
+        patientDob={printState?.patient.dob}
+        patientSex={printState?.patient.sex}
+        patientPhone={printState?.patient.phone}
+        patientAllergies={printState?.patient.allergies}
+        clinicName={clinic?.name ?? 'Dental Clinic'}
+        clinicPhone={clinic?.phone}
+        clinicAddress={clinic?.address}
+        clinicLicense={clinic?.licenseNumber}
+      />
     </div>
   );
 }
