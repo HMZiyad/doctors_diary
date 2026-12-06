@@ -52,11 +52,7 @@ export function ErrorState({
   );
 }
 
-export function NoPermissionState({
-  area = 'this area',
-}: {
-  area?: string;
-}) {
+export function NoPermissionState({ area = 'this area' }: { area?: string }) {
   return (
     <Card className="p-8 text-center flex flex-col items-center gap-3">
       <div className="h-12 w-12 rounded-full bg-[var(--color-surface-subtle)] flex items-center justify-center text-[var(--color-text-secondary)]">

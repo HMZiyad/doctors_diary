@@ -11,10 +11,13 @@ export interface AlertBannerProps extends React.HTMLAttributes<HTMLDivElement> {
 }
 
 const alertClasses: Record<AlertTone, string> = {
-  danger: 'bg-[var(--color-danger-soft)] border-[var(--color-danger)] text-[var(--color-danger-text)]',
-  warning: 'bg-[var(--color-warning-soft)] border-[var(--color-warning)] text-[var(--color-warning-text)]',
+  danger:
+    'bg-[var(--color-danger-soft)] border-[var(--color-danger)] text-[var(--color-danger-text)]',
+  warning:
+    'bg-[var(--color-warning-soft)] border-[var(--color-warning)] text-[var(--color-warning-text)]',
   info: 'bg-[var(--color-info-soft)] border-[var(--color-info)] text-[var(--color-info-text)]',
-  offline: 'bg-[var(--color-surface-subtle)] border-[var(--color-warning)] text-[var(--color-text-primary)]',
+  offline:
+    'bg-[var(--color-surface-subtle)] border-[var(--color-warning)] text-[var(--color-text-primary)]',
 };
 
 export function AlertBanner({

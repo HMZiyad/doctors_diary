@@ -33,9 +33,7 @@ export function CardDescription({
   className,
   ...props
 }: React.HTMLAttributes<HTMLParagraphElement>) {
-  return (
-    <p className={cn('text-sm text-[var(--color-text-secondary)]', className)} {...props} />
-  );
+  return <p className={cn('text-sm text-[var(--color-text-secondary)]', className)} {...props} />;
 }
 
 export function CardContent({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {

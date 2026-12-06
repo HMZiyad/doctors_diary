@@ -29,17 +29,17 @@
 
 ## 3. Suggested Tech Stack
 
-| Layer | Choice | Why |
-|---|---|---|
-| Backend | Node.js + TypeScript (NestJS or Fastify) | Typed, modular, good ecosystem |
-| Database | PostgreSQL | JSONB, strong constraints, row-level security. MariaDB/MySQL would also work |
-| ORM / migrations | Prisma or Drizzle | Safe schema evolution |
-| Cache and queues | Redis + BullMQ | Reminder jobs, report generation |
-| Frontend | React/Next.js + Tailwind | Fast UI, PWA for tablet use |
-| Files | S3-compatible storage (signed URLs) | Keeps large images out of the DB |
-| Auth | Email + password with 2FA, JWT access + refresh tokens, RBAC | Secure and standard |
-| Deploy | Docker Compose, then scale out later | Simple to start |
-| Observability | Structured logs, error tracking, uptime checks | Catch problems early |
+| Layer            | Choice                                                       | Why                                                                          |
+| ---------------- | ------------------------------------------------------------ | ---------------------------------------------------------------------------- |
+| Backend          | Node.js + TypeScript (NestJS or Fastify)                     | Typed, modular, good ecosystem                                               |
+| Database         | PostgreSQL                                                   | JSONB, strong constraints, row-level security. MariaDB/MySQL would also work |
+| ORM / migrations | Prisma or Drizzle                                            | Safe schema evolution                                                        |
+| Cache and queues | Redis + BullMQ                                               | Reminder jobs, report generation                                             |
+| Frontend         | React/Next.js + Tailwind                                     | Fast UI, PWA for tablet use                                                  |
+| Files            | S3-compatible storage (signed URLs)                          | Keeps large images out of the DB                                             |
+| Auth             | Email + password with 2FA, JWT access + refresh tokens, RBAC | Secure and standard                                                          |
+| Deploy           | Docker Compose, then scale out later                         | Simple to start                                                              |
+| Observability    | Structured logs, error tracking, uptime checks               | Catch problems early                                                         |
 
 ---
 
@@ -101,7 +101,7 @@ audit_log(id, clinic_id, user_id, entity, entity_id, action, before, after, at, 
 ## 5. Key Workflows
 
 1. **New patient:** intake form → profile + medical history + consent → initial chart.
-2. **Treatment cycle:** examination → chart entries (planned) → treatment plan with price → patient accepts → appointments created per phase → each visit records completed procedures → chart entries flip to *completed* → invoice items are auto-generated → payment or installment.
+2. **Treatment cycle:** examination → chart entries (planned) → treatment plan with price → patient accepts → appointments created per phase → each visit records completed procedures → chart entries flip to _completed_ → invoice items are auto-generated → payment or installment.
 3. **Recall:** a nightly job finds patients due for checkups and enqueues SMS/WhatsApp/email messages.
 4. **Month-end:** revenue minus expenses minus equipment depreciation, by dentist and by procedure.
 

@@ -27,8 +27,8 @@ describe('environment validation', () => {
   });
 
   it('fails when TOTP encryption key is shorter than 32 chars', () => {
-    expect(() =>
-      loadEnv({ ...VALID_BASE_ENV, TOTP_ENCRYPTION_KEY: 'too-short' }),
-    ).toThrow(/TOTP_ENCRYPTION_KEY/);
+    expect(() => loadEnv({ ...VALID_BASE_ENV, TOTP_ENCRYPTION_KEY: 'too-short' })).toThrow(
+      /TOTP_ENCRYPTION_KEY/,
+    );
   });
 });

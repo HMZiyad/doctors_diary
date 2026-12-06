@@ -48,7 +48,12 @@ services:
       context: .
       dockerfile: apps/api/Dockerfile
       target: dev
-    command: ['sh', '-c', 'pnpm --filter @dental-crm/shared build && pnpm --filter @dental-crm/api exec tsx watch src/worker.ts']
+    command:
+      [
+        'sh',
+        '-c',
+        'pnpm --filter @dental-crm/shared build && pnpm --filter @dental-crm/api exec tsx watch src/worker.ts',
+      ]
     volumes:
       - ./apps/api/src:/app/apps/api/src
       - ./packages/shared/src:/app/packages/shared/src

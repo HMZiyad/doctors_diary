@@ -1,4 +1,11 @@
-import { EmptyState, Card, CardHeader, CardTitle, CardDescription, CardContent } from '@dental-crm/ui';
+import {
+  EmptyState,
+  Card,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+  CardContent,
+} from '@dental-crm/ui';
 import Link from 'next/link';
 
 export function ModuleShellPlaceholder({

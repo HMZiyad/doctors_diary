@@ -6,17 +6,17 @@
 
 ## 1. Authentication, Users and Access Control
 
-| Feature | Priority |
-|---|---|
-| Email + password login with secure hashing | 🟢 |
-| Two-factor authentication (TOTP app, SMS/email fallback) | 🟢 |
-| Role-based access control: Owner, Dentist, Assistant, Receptionist, Accountant | 🟢 |
-| Custom permissions per role (e.g. hide clinical notes from receptionists, lock price editing) | 🟡 |
-| Session management: auto-logout, view and revoke active sessions | 🟡 |
-| Password reset and account lockout after failed attempts | 🟢 |
-| Per-user activity history | 🟡 |
-| Single sign-on (Google/Microsoft) for larger clinics | 🔵 |
-| IP / device restrictions for sensitive roles | 🔵 |
+| Feature                                                                                       | Priority |
+| --------------------------------------------------------------------------------------------- | -------- |
+| Email + password login with secure hashing                                                    | 🟢       |
+| Two-factor authentication (TOTP app, SMS/email fallback)                                      | 🟢       |
+| Role-based access control: Owner, Dentist, Assistant, Receptionist, Accountant                | 🟢       |
+| Custom permissions per role (e.g. hide clinical notes from receptionists, lock price editing) | 🟡       |
+| Session management: auto-logout, view and revoke active sessions                              | 🟡       |
+| Password reset and account lockout after failed attempts                                      | 🟢       |
+| Per-user activity history                                                                     | 🟡       |
+| Single sign-on (Google/Microsoft) for larger clinics                                          | 🔵       |
+| IP / device restrictions for sensitive roles                                                  | 🔵       |
 
 ---
 
@@ -39,6 +39,7 @@
 ## 3. Patient Management
 
 ### 3.1 Patient Profile
+
 - 🟢 Registration: name, DOB, sex, phone, email, address, occupation, photo
 - 🟢 Auto-generated patient ID / chart number
 - 🟢 Emergency contact and guardian details (for minors)
@@ -50,6 +51,7 @@
 - 🟢 Soft delete and archive (never hard-delete clinical data)
 
 ### 3.2 Medical and Dental History
+
 - 🟢 Medical history questionnaire: diabetes, hypertension, heart disease, bleeding disorders, pregnancy, etc.
 - 🟢 Allergies (drugs, latex, anesthetics) with a **prominent alert banner** on every screen
 - 🟢 Current medications
@@ -60,6 +62,7 @@
 - 🟡 Periodic history re-verification prompts (e.g. every 6/12 months)
 
 ### 3.3 Consents and Documents
+
 - 🟢 Digital consent forms with signature capture (tablet/touch)
 - 🟢 Consent templates per procedure type (extraction, root canal, implant, etc.)
 - 🟢 Upload documents: IDs, referral letters, lab reports, insurance cards
@@ -67,6 +70,7 @@
 - 🔵 QR-code check-in with pre-visit form completion
 
 ### 3.4 Search and Navigation
+
 - 🟢 Fast global search (name, phone, patient ID)
 - 🟡 Advanced filters (age, last visit date, treatment status, outstanding balance, tags)
 - 🟡 Recently viewed patients
@@ -79,6 +83,7 @@
 > The core of the product. It must be fast, accurate, and visually clear.
 
 ### 4.1 Chart Display
+
 - 🟢 Interactive adult (32 teeth) and child/primary (20 teeth) dentition
 - 🟢 Mixed dentition support
 - 🟢 Per-tooth and **per-surface** selection (Mesial, Occlusal, Distal, Buccal, Lingual, Incisal)
@@ -89,6 +94,7 @@
 - 🔵 3D tooth model view
 
 ### 4.2 Charting Entries
+
 - 🟢 Record conditions: caries, missing, impacted, fractured, mobility grade, wear, etc.
 - 🟢 Record existing restorations: fillings, crowns, bridges, implants, root canals, veneers
 - 🟢 Record planned vs completed procedures on a tooth
@@ -100,12 +106,14 @@
 - 🟡 Undo/redo and correction entries with reason
 
 ### 4.3 Periodontal Charting
+
 - 🟡 Pocket depth, recession, bleeding on probing, mobility, furcation per tooth
 - 🟡 Plaque index and gingival index tracking
 - 🟡 Perio charts compared across visits with trend graphs
 - 🔵 Voice-driven perio charting (hands-free)
 
 ### 4.4 Orthodontic Tracking
+
 - 🟡 Orthodontic case record: appliance type, start date, expected duration
 - 🟡 Visit-wise adjustment log (wire changes, elastics)
 - 🟡 Progress photo series
@@ -130,6 +138,7 @@
 - 🔵 AI-generated visit summary
 
 ### 5.1 Diagnosis and Treatment Codes
+
 - 🟡 Procedure code library (CDT or local equivalent)
 - 🟡 ICD-10 diagnosis codes (optional)
 - 🟡 Customizable procedure catalog per clinic
@@ -157,6 +166,7 @@
 ## 7. Appointments and Scheduling
 
 ### 7.1 Calendar
+
 - 🟢 Day / week / month views
 - 🟢 Multi-dentist and multi-chair columns
 - 🟢 Drag-and-drop rescheduling
@@ -170,6 +180,7 @@
 - 🟡 Buffer time and cleanup time between patients
 
 ### 7.2 Booking
+
 - 🟢 Quick-book from patient profile or calendar
 - 🟡 Online booking page (patient self-service with available slots)
 - 🟡 Appointment request approval workflow
@@ -179,6 +190,7 @@
 - 🔵 Overbooking prediction based on no-show likelihood
 
 ### 7.3 Day-of Workflow
+
 - 🟢 Check-in (arrived) and live patient queue
 - 🟡 Waiting-room display screen
 - 🟡 "Patient in chair" status visible across devices in real time
@@ -189,6 +201,7 @@
 ## 8. Billing and Payments
 
 ### 8.1 Invoicing
+
 - 🟢 Invoice generated from completed visit procedures
 - 🟢 Manual invoice and custom line items
 - 🟢 Discounts (percentage / fixed), per item or per invoice, with approval rules
@@ -202,6 +215,7 @@
 - 🔵 E-invoicing compliance where required
 
 ### 8.2 Payments
+
 - 🟢 Record payments: cash, card, bank transfer, mobile wallet
 - 🟢 Partial payments with remaining balance tracking
 - 🟢 **Installment plans** with schedule, due dates, and automatic reminders
@@ -215,6 +229,7 @@
 - 🔵 Auto-charge on file for installments (where legal)
 
 ### 8.3 Insurance (if relevant to the market)
+
 - 🟡 Insurance providers and policy records per patient
 - 🟡 Coverage rules (percentage, annual max, waiting periods)
 - 🟡 Claim creation, submission tracking, and status
@@ -222,6 +237,7 @@
 - 🔵 Electronic claim submission and eligibility checks
 
 ### 8.4 Integrity and Safety
+
 - 🟢 All money stored in integer minor units
 - 🟢 Idempotent payment recording (no double-entry on retries)
 - 🟢 Immutable financial history: corrections via reversal entries, never edits
@@ -232,6 +248,7 @@
 ## 9. Earnings, Reports and Analytics
 
 ### 9.1 Dashboard
+
 - 🟢 Today's appointments, arrivals, and pending items
 - 🟢 Today/month income and outstanding dues
 - 🟢 Monthly revenue vs expenses vs profit
@@ -240,6 +257,7 @@
 - 🟡 Appointment utilization (chair-time used vs available)
 
 ### 9.2 Financial Reports
+
 - 🟢 Revenue by day / month / year
 - 🟢 Revenue by dentist
 - 🟡 Revenue by procedure type
@@ -257,6 +275,7 @@
 - 🔵 Accountant access role and accounting software export
 
 ### 9.3 Clinical and Operational Analytics
+
 - 🟡 Most common procedures and diagnoses
 - 🟡 No-show and cancellation rates by patient, dentist, and time slot
 - 🟡 Patient retention and recall compliance
@@ -270,6 +289,7 @@
 ## 10. Expenses and Cost Management
 
 ### 10.1 Expense Tracking
+
 - 🟢 Record expenses with category, amount, date, vendor, and payment method
 - 🟢 Custom categories: rent, salaries, utilities, materials, lab fees, marketing, maintenance
 - 🟢 Attach receipts (photo/PDF)
@@ -279,6 +299,7 @@
 - 🔵 Receipt OCR: photo in, expense auto-filled out
 
 ### 10.2 Equipment Management
+
 - 🟢 Equipment register: name, model, serial number, purchase date, cost, supplier
 - 🟢 Warranty tracking with expiry alerts
 - 🟡 Maintenance and calibration schedules with reminders (autoclave tests, compressor service, X-ray checks)
@@ -291,6 +312,7 @@
 - 🔵 Replacement planning and lifecycle cost analysis
 
 ### 10.3 Inventory and Consumables
+
 - 🟡 Item catalog: materials, anesthetics, burs, composites, impression materials, disposables
 - 🟡 Stock levels with reorder thresholds and low-stock alerts
 - 🟡 Batch and **expiry date** tracking with expiry alerts
@@ -304,6 +326,7 @@
 - 🔵 Sterilization cycle logging and instrument tracking
 
 ### 10.4 Dental Lab Management
+
 - 🟡 Lab vendor directory
 - 🟡 Lab case tracking: sent, in progress, received, fitted
 - 🟡 Case details: shade, material, tooth numbers, instructions, attachments
@@ -347,6 +370,7 @@
 ## 13. Patient Communication and CRM
 
 ### 13.1 Reminders and Notifications
+
 - 🟢 Appointment reminders (SMS / WhatsApp / email) with configurable timing
 - 🟢 Confirm / reschedule / cancel via reply or link
 - 🟡 Payment due reminders for installments and outstanding balances
@@ -354,6 +378,7 @@
 - 🟡 Medication/aftercare reminders
 
 ### 13.2 Recall and Retention
+
 - 🟡 Automated recall system (6-month cleaning, orthodontic review, implant checkups)
 - 🟡 Overdue-recall lists for the front desk to call
 - 🟡 Lapsed-patient reactivation campaigns
@@ -361,6 +386,7 @@
 - 🟡 Birthday and festival greetings
 
 ### 13.3 Marketing
+
 - 🟡 Patient segmentation (by treatment, age, last visit, spend)
 - 🟡 Bulk SMS / WhatsApp / email campaigns with templates
 - 🟡 Opt-in/opt-out management
@@ -372,6 +398,7 @@
 - 🔵 Social media inquiry integration
 
 ### 13.4 Inbox
+
 - 🟡 Unified two-way inbox (SMS, WhatsApp, email) linked to patient profiles
 - 🟡 Message templates and quick replies
 - 🔵 AI-suggested replies and auto-answering of FAQs
@@ -463,19 +490,19 @@
 
 ## 19. AI and Automation (Future-Proofing Layer)
 
-| Feature | Priority |
-|---|---|
-| Voice dictation → structured clinical notes | 🔵 |
-| AI visit summaries and patient-friendly explanations of treatment plans | 🔵 |
-| X-ray analysis assistance (flag potential caries, bone loss, lesions) | 🔵 |
-| Treatment plan suggestions from chart findings | 🔵 |
-| No-show prediction and smart overbooking | 🔵 |
-| Patient churn and recall-priority prediction | 🔵 |
-| Smart inventory reorder predictions | 🔵 |
-| Natural-language reporting ("show me last quarter's revenue from implants") | 🔵 |
-| Auto-categorization of expenses from receipts | 🔵 |
-| Chatbot for patient bookings and FAQs | 🔵 |
-| Automatic insurance code suggestion | 🔵 |
+| Feature                                                                     | Priority |
+| --------------------------------------------------------------------------- | -------- |
+| Voice dictation → structured clinical notes                                 | 🔵       |
+| AI visit summaries and patient-friendly explanations of treatment plans     | 🔵       |
+| X-ray analysis assistance (flag potential caries, bone loss, lesions)       | 🔵       |
+| Treatment plan suggestions from chart findings                              | 🔵       |
+| No-show prediction and smart overbooking                                    | 🔵       |
+| Patient churn and recall-priority prediction                                | 🔵       |
+| Smart inventory reorder predictions                                         | 🔵       |
+| Natural-language reporting ("show me last quarter's revenue from implants") | 🔵       |
+| Auto-categorization of expenses from receipts                               | 🔵       |
+| Chatbot for patient bookings and FAQs                                       | 🔵       |
+| Automatic insurance code suggestion                                         | 🔵       |
 
 > **Note:** AI clinical features should always be framed as assistive, require dentist confirmation, and be logged in the audit trail.
 
@@ -484,12 +511,15 @@
 ## 20. Suggested Release Plan
 
 ### Release 1: MVP 🟢
+
 Auth and roles · Clinic setup · Patients and medical history · Odontogram · Visits · Treatment plans · Appointments · Invoicing, payments, installments · Basic expenses and equipment register · Prescriptions · Image upload · Dashboard · Audit log and backups
 
 ### Release 2: Growth 🟡
+
 Reminders and recall · Inventory and lab tracking · Detailed reports and profit-per-procedure · Staff and commission · Perio and ortho modules · Online booking · Patient portal · Data import/export · Multi-language · Insurance (if needed)
 
 ### Release 3: Differentiation 🔵
+
 AI features · Teledentistry · Native mobile apps · Public API and integrations · Multi-branch · DICOM · Marketing automation · Advanced analytics · Plugin architecture
 
 ---

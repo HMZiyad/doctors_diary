@@ -10,7 +10,8 @@ export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
 }
 
 const toneClasses: Record<BadgeTone, string> = {
-  neutral: 'bg-[var(--color-surface-subtle)] text-[var(--color-text-secondary)] border-[var(--color-border)]',
+  neutral:
+    'bg-[var(--color-surface-subtle)] text-[var(--color-text-secondary)] border-[var(--color-border)]',
   success: 'bg-[var(--color-success-soft)] text-[var(--color-success-text)] border-transparent',
   warning: 'bg-[var(--color-warning-soft)] text-[var(--color-warning-text)] border-transparent',
   danger: 'bg-[var(--color-danger-soft)] text-[var(--color-danger-text)] border-transparent',

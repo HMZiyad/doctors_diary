@@ -8,7 +8,7 @@ A multi-tenant, tablet- and phone-friendly Dental Clinic CRM built with Next.js,
 - **Git** 2.30+
 - **Make** (optional, for shortcuts)
 
-*(Node.js, PostgreSQL, Redis, and MinIO run inside Docker containers and do not need to be installed on the host.)*
+_(Node.js, PostgreSQL, Redis, and MinIO run inside Docker containers and do not need to be installed on the host.)_
 
 ## Quick Start
 
@@ -35,15 +35,15 @@ A multi-tenant, tablet- and phone-friendly Dental Clinic CRM built with Next.js,
 
 ## Useful Commands
 
-| Command | Description |
-|---|---|
-| `make up` | Build and start all dev containers in background |
-| `make down` | Stop containers |
-| `make logs` | Tail container logs |
-| `make migrate` | Apply Drizzle database migrations |
-| `make lint` | Run ESLint across workspace |
-| `make type-check` | Run TypeScript checks across workspace |
-| `make test` | Run unit & integration tests |
+| Command           | Description                                      |
+| ----------------- | ------------------------------------------------ |
+| `make up`         | Build and start all dev containers in background |
+| `make down`       | Stop containers                                  |
+| `make logs`       | Tail container logs                              |
+| `make migrate`    | Apply Drizzle database migrations                |
+| `make lint`       | Run ESLint across workspace                      |
+| `make type-check` | Run TypeScript checks across workspace           |
+| `make test`       | Run unit & integration tests                     |
 
 ## Architecture & Docs
 
