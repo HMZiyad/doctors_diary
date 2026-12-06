@@ -57,6 +57,13 @@
       "when": 1733550000000,
       "tag": "0007_phase8_reminders_recall_portal",
       "breakpoints": false
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1733640000000,
+      "tag": "0008_phase9_prescriptions_imaging",
+      "breakpoints": false
     }
   ]
 }

@@ -111,9 +111,9 @@ export default function HomePage() {
         </div>
       </div>
 
-      <AlertBanner tone="info" title="Phase 8: Reminders, Recall & Patient Portal active">
-        Automated appointment reminders, hygiene recall queues, segmented opt-in campaigns, two-way
-        clinic inbox, and mobile-first OTP Patient Portal are live.
+      <AlertBanner tone="info" title="Phase 9: Prescriptions & Enhanced Imaging active">
+        Electronic Rx writer with allergy warnings &amp; printable letterhead, tooth-tagged
+        radiographs, brightness/contrast X-ray viewer, and before/after comparisons are live.
       </AlertBanner>
 
       {healthQuery.isPending ? (

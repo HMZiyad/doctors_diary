@@ -38,6 +38,7 @@ import {
   FileText,
   HeartPulse,
   Phone,
+  Pill,
   RotateCcw,
   Sparkles,
   User,
@@ -55,13 +56,22 @@ import { FilesTab } from '@/components/patients/files-tab';
 import { MedicalHistoryTab } from '@/components/patients/medical-history-tab';
 import { PatientBillingTab } from '@/components/patients/patient-billing-tab';
 import { PatientFormSheet } from '@/components/patients/patient-form-sheet';
+import { PrescriptionsTab } from '@/components/patients/prescriptions-tab';
 import { TreatmentPlansTab } from '@/components/patients/treatment-plans-tab';
 import { VisitsTab } from '@/components/patients/visits-tab';
 import { appointmentsApi, billingApi, patientsApi, proceduresApi, usersApi } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 
 type PatientTabId =
-  'overview' | 'chart' | 'plans' | 'visits' | 'billing' | 'medical' | 'consents' | 'files';
+  | 'overview'
+  | 'chart'
+  | 'plans'
+  | 'visits'
+  | 'prescriptions'
+  | 'billing'
+  | 'medical'
+  | 'consents'
+  | 'files';
 
 function formatAge(dob: string | null): string | null {
   if (!dob) return null;
@@ -121,6 +131,8 @@ function PatientDetailInner() {
   React.useEffect(() => {
     if (initialTabParam === 'visits' && canReadVisits) {
       setActiveTab('visits');
+    } else if (initialTabParam === 'prescriptions' && canReadVisits) {
+      setActiveTab('prescriptions');
     } else if (initialTabParam === 'chart' && canReadChart) {
       setActiveTab('chart');
     } else if (initialTabParam === 'plans' && canReadPlans) {
@@ -268,6 +280,7 @@ function PatientDetailInner() {
     { id: 'chart', label: 'Dental Chart', icon: Sparkles, visible: canReadChart },
     { id: 'plans', label: 'Treatment Plans', icon: ClipboardList, visible: canReadPlans },
     { id: 'visits', label: 'Visits & Notes', icon: FileText, visible: canReadVisits },
+    { id: 'prescriptions', label: 'Prescriptions', icon: Pill, visible: canReadVisits },
     { id: 'billing', label: 'Billing', icon: CreditCard, visible: canReadBilling },
     { id: 'medical', label: 'Medical History', icon: HeartPulse, visible: true },
     { id: 'consents', label: 'Consents', icon: FileSignature, visible: true },
@@ -632,6 +645,20 @@ function PatientDetailInner() {
           canWrite={canWriteVisits}
           canFinalize={canFinalizeVisits}
           initialAppointmentId={initialAppointmentId}
+        />
+      ) : null}
+
+      {activeTab === 'prescriptions' && canReadVisits ? (
+        <PrescriptionsTab
+          patientId={patient.id}
+          patientName={patient.name}
+          patientChartNumber={patient.chartNumber}
+          patientAllergies={patient.allergies}
+          clinicName={clinic?.name ?? 'Dental Clinic'}
+          clinicPhone={clinic?.phone}
+          clinicAddress={clinic?.address}
+          clinicLicense={clinic?.licenseNumber}
+          canWrite={canWriteVisits}
         />
       ) : null}
 

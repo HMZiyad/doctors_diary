@@ -12,6 +12,7 @@ export * from './medical-history';
 export * from './money';
 export * from './operations';
 export * from './patients';
+export * from './prescriptions';
 export * from './procedures';
 export * from './reports';
 export * from './roles';

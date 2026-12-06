@@ -519,7 +519,7 @@ export default function PatientPortalPage() {
               ['home', 'Overview'],
               ['plans', `Plans & Billing (${summary.invoices.length})`],
               ['wizard', 'Pre-Visit Forms'],
-              ['aftercare', `Aftercare & Files (${summary.sharedFiles.length})`],
+              ['aftercare', `Aftercare & Rx (${summary.prescriptions.length})`],
               ['messages', `Messages (${summary.messages.length})`],
             ] as const
           ).map(([key, label]) => (
@@ -852,6 +852,48 @@ export default function PatientPortalPage() {
 
         {activeView === 'aftercare' ? (
           <div className="space-y-4">
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">Prescriptions</CardTitle>
+                <CardDescription>Medications prescribed by your dentist.</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                {summary.prescriptions.length === 0 ? (
+                  <p className="text-sm text-[var(--color-text-secondary)]">
+                    No prescriptions issued yet.
+                  </p>
+                ) : (
+                  summary.prescriptions.map((rx) => (
+                    <div
+                      key={rx.id}
+                      className="rounded-[var(--radius-control)] border border-[var(--color-border)] p-3.5 space-y-2"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-mono font-semibold text-sm">{rx.rxNumber}</span>
+                        <span className="text-xs text-[var(--color-text-secondary)]">
+                          {new Date(rx.prescribedAt).toLocaleDateString()} ·{' '}
+                          {rx.dentistName ?? 'Dentist'}
+                        </span>
+                      </div>
+                      {rx.diagnosis ? (
+                        <p className="text-xs font-medium text-[var(--color-text-primary)]">
+                          Dx: {rx.diagnosis}
+                        </p>
+                      ) : null}
+                      <ul className="space-y-1 text-sm">
+                        {rx.items.map((it, idx) => (
+                          <li key={idx} className="text-[var(--color-text-primary)]">
+                            <strong>{it.drugName}</strong> ({it.dosage}) — {it.frequency} ·{' '}
+                            {it.duration}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))
+                )}
+              </CardContent>
+            </Card>
+
             <Card>
               <CardHeader>
                 <CardTitle className="text-base">Post-Treatment Instructions</CardTitle>

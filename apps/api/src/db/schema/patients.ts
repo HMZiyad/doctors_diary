@@ -14,6 +14,7 @@ import {
 import type {
   ConsentType,
   EmergencyContact,
+  ImagingScanType,
   PatientSex,
   ReferralSource,
   UpsertMedicalHistoryInput,
@@ -124,6 +125,9 @@ export const files = pgTable(
     filename: varchar('filename', { length: 255 }).notNull(),
     mime: varchar('mime', { length: 120 }).notNull(),
     size: integer('size').notNull(),
+    toothCode: varchar('tooth_code', { length: 4 }),
+    scanType: varchar('scan_type', { length: 40 }).$type<ImagingScanType | null>(),
+    capturedDate: varchar('captured_date', { length: 10 }),
     notes: text('notes'),
     uploadedBy: uuid('uploaded_by').references(() => users.id, { onDelete: 'set null' }),
     deletedAt: timestamp('deleted_at', { withTimezone: true }),

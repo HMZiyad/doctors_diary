@@ -32,6 +32,7 @@ import type {
   CreateMaintenanceLogInput,
   CreateMessageTemplateInput,
   CreatePatientInput,
+  CreatePrescriptionInput,
   CreateProcedureInput,
   CreateRecallRuleInput,
   CreateTreatmentPlanInput,
@@ -55,6 +56,7 @@ import type {
   FileKind,
   FinancialReportDto,
   ForgotPasswordInput,
+  ImagingScanType,
   InventoryItemRecord,
   InvoiceListResponse,
   InvoiceQueryInput,
@@ -85,6 +87,7 @@ import type {
   PortalVerifyOtpInput,
   PortalVerifyOtpResponse,
   PractitionerSummary,
+  PrescriptionRecord,
   ProcedureCatalogItem,
   ProcedureQueryInput,
   RecallRuleRecord,
@@ -109,6 +112,7 @@ import type {
   UpdateAppointmentInput,
   UpdateClinicInput,
   UpdateEquipmentInput,
+  UpdateFileMetadataInput,
   UpdateInventoryItemInput,
   UpdateInvoiceInput,
   UpdateLabCaseInput,
@@ -453,11 +457,23 @@ export const filesApi = {
     patientId: string;
     kind: Exclude<FileKind, 'consent'>;
     file: File;
+    toothCode?: string;
+    scanType?: ImagingScanType;
+    capturedDate?: string;
     notes?: string;
   }): Promise<PatientFileRecord> => {
     const formData = new FormData();
     formData.append('patientId', params.patientId);
     formData.append('kind', params.kind);
+    if (params.toothCode?.trim()) {
+      formData.append('toothCode', params.toothCode.trim());
+    }
+    if (params.scanType) {
+      formData.append('scanType', params.scanType);
+    }
+    if (params.capturedDate) {
+      formData.append('capturedDate', params.capturedDate);
+    }
     if (params.notes?.trim()) {
       formData.append('notes', params.notes.trim());
     }
@@ -472,6 +488,8 @@ export const filesApi = {
     }
     return (await res.json()) as PatientFileRecord;
   },
+  updateMetadata: (fileId: string, input: UpdateFileMetadataInput) =>
+    apiRequest<PatientFileRecord>(`/v1/files/${fileId}`, { method: 'PATCH', body: input }),
   fetchFileBlobUrl: async (fileId: string): Promise<string> => {
     const res = await fetchAuthorizedWithRefresh(`${getApiBaseUrl()}/v1/files/${fileId}/content`, {
       method: 'GET',
@@ -982,6 +1000,19 @@ export const portalApi = {
     if (!res.ok) throw await parseErrorResponse(res);
     const blob = await res.blob();
     return URL.createObjectURL(blob);
+  },
+};
+
+export const prescriptionsApi = {
+  listPatientPrescriptions: (patientId: string) =>
+    apiRequest<PrescriptionRecord[]>(`/v1/patients/${patientId}/prescriptions`),
+  createPrescription: (patientId: string, input: CreatePrescriptionInput) =>
+    apiRequest<PrescriptionRecord>(`/v1/patients/${patientId}/prescriptions`, {
+      method: 'POST',
+      body: input,
+    }),
+  deletePrescription: async (id: string): Promise<void> => {
+    await apiRequest<unknown>(`/v1/prescriptions/${id}`, { method: 'DELETE' });
   },
 };
 

@@ -7,6 +7,7 @@ import {
   HttpStatus,
   Param,
   ParseUUIDPipe,
+  Patch,
   Post,
   Query,
   Req,
@@ -18,7 +19,9 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import {
   ERROR_CODES,
   MAX_FILE_UPLOAD_BYTES,
+  updateFileMetadataSchema,
   uploadFileMetadataSchema,
+  type UpdateFileMetadataInput,
   type UploadFileMetadataInput,
 } from '@dental-crm/shared';
 import type { Request, Response } from 'express';
@@ -78,9 +81,29 @@ export class FilesController {
       filename: file.originalname,
       mime: file.mimetype,
       buffer: file.buffer,
+      toothCode: body.toothCode ?? null,
+      scanType: body.scanType ?? null,
+      capturedDate: body.capturedDate ?? null,
       notes: body.notes ?? null,
       meta: extractRequestMetadata(req),
     });
+  }
+
+  @Patch('files/:id')
+  @Permissions('patients:write')
+  updateFileMetadata(
+    @CurrentUser() user: AuthContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodValidationPipe(updateFileMetadataSchema)) body: UpdateFileMetadataInput,
+    @Req() req: Request & { id?: string },
+  ) {
+    return this.filesService.updateFileMetadata(
+      user.clinicId,
+      user.userId,
+      id,
+      body,
+      extractRequestMetadata(req),
+    );
   }
 
   @Get('files/:id/content')

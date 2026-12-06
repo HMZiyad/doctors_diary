@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.10.0] - Phase 9: Prescriptions & Enhanced Imaging
+- Added shared Phase 9 Zod contracts (`packages/shared/src/prescriptions.ts`) and extended `files.ts` with dental drug catalog/regimen templates, `detectPrescriptionAllergyWarnings`, and `toothCode`/`scanType`/`capturedDate` radiograph tags.
+- Added `prescriptions` PostgreSQL table (`RX-xxxx` sequential numbering + Row-Level Security) and `files` imaging metadata columns (`0008_phase9_prescriptions_imaging.sql`) with seeded demo Rx data (`RX-1001`).
+- Implemented NestJS `PrescriptionsModule` with automatic medical-history allergy warning checks, extended `FilesModule` metadata tagging (`POST /v1/files/upload` & `PATCH /v1/files/:id`), and exposed patient prescriptions inside `PortalService`.
+- Built Patient `Prescriptions` workspace tab (template loader, quick drug picker, live allergy warnings, printable clinic letterhead Rx), upgraded `FilesTab` with interactive X-ray viewer (zoom, rotate, brightness/contrast) + Before/After image comparison, and added Patient Portal Rx display.
+
 ## [0.9.0] - Phase 8: Reminders, Recall, Communications & Patient Portal
 - Added shared Phase 8 Zod contracts and DTOs (`packages/shared/src/communications.ts`) for message templates, communication inbox/logs, recall rules, campaigns, and Patient Portal OTP auth & self-service actions.
 - Added `message_templates`, `communication_logs`, `recall_rules`, `patient_portal_otps`, `patient_portal_sessions`, and `patients.marketing_opt_in` with Row-Level Security (`0007_phase8_reminders_recall_portal.sql`) and Phase 8 demo seed data.

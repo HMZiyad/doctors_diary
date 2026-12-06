@@ -5,7 +5,9 @@ import {
   ERROR_CODES,
   MAX_FILE_UPLOAD_BYTES,
   type FileKind,
+  type ImagingScanType,
   type PatientFileRecord,
+  type UpdateFileMetadataInput,
 } from '@dental-crm/shared';
 import { and, desc, eq, isNull } from 'drizzle-orm';
 import type { RequestMetadata } from '../../common/auth/types';
@@ -23,6 +25,9 @@ export interface SaveFileInput {
   filename: string;
   mime: string;
   buffer: Buffer;
+  toothCode?: string | null;
+  scanType?: ImagingScanType | null;
+  capturedDate?: string | null;
   notes?: string | null;
   meta: RequestMetadata;
 }
@@ -79,6 +84,9 @@ export class FilesService {
         filename: r.file.filename,
         mime: r.file.mime,
         size: r.file.size,
+        toothCode: r.file.toothCode,
+        scanType: r.file.scanType,
+        capturedDate: r.file.capturedDate,
         notes: r.file.notes,
         uploadedBy: r.file.uploadedBy,
         uploadedByName: r.uploaderName ?? null,
@@ -142,6 +150,9 @@ export class FilesService {
           filename: safeName,
           mime: input.mime,
           size: input.buffer.length,
+          toothCode: input.toothCode ?? null,
+          scanType: input.scanType ?? null,
+          capturedDate: input.capturedDate ?? null,
           notes: input.notes ?? null,
           meta: input.meta,
         }),
@@ -315,6 +326,9 @@ export class FilesService {
       filename: string;
       mime: string;
       size: number;
+      toothCode?: string | null;
+      scanType?: ImagingScanType | null;
+      capturedDate?: string | null;
       notes: string | null;
       meta: RequestMetadata;
     },
@@ -329,6 +343,9 @@ export class FilesService {
         filename: params.filename,
         mime: params.mime,
         size: params.size,
+        toothCode: params.toothCode ?? null,
+        scanType: params.scanType ?? null,
+        capturedDate: params.capturedDate ?? null,
         notes: params.notes,
         uploadedBy: params.actorUserId,
       })
@@ -365,10 +382,78 @@ export class FilesService {
       filename: created.filename,
       mime: created.mime,
       size: created.size,
+      toothCode: created.toothCode,
+      scanType: created.scanType,
+      capturedDate: created.capturedDate,
       notes: created.notes,
       uploadedBy: created.uploadedBy,
       uploadedByName: null,
       createdAt: created.createdAt.toISOString(),
     };
+  }
+
+  async updateFileMetadata(
+    clinicId: string,
+    actorUserId: string,
+    fileId: string,
+    input: UpdateFileMetadataInput,
+    meta: RequestMetadata,
+  ): Promise<PatientFileRecord> {
+    return this.dbService.withClinic(clinicId, async (tx) => {
+      const [existing] = await tx
+        .select()
+        .from(files)
+        .where(and(eq(files.clinicId, clinicId), eq(files.id, fileId), isNull(files.deletedAt)))
+        .limit(1);
+
+      if (!existing) {
+        throw new AppException(ERROR_CODES.NOT_FOUND, 'File not found.', HttpStatus.NOT_FOUND);
+      }
+
+      const [updated] = await tx
+        .update(files)
+        .set({
+          toothCode: input.toothCode !== undefined ? input.toothCode : existing.toothCode,
+          scanType: input.scanType !== undefined ? input.scanType : existing.scanType,
+          capturedDate:
+            input.capturedDate !== undefined ? input.capturedDate : existing.capturedDate,
+          notes: input.notes !== undefined ? input.notes : existing.notes,
+        })
+        .where(and(eq(files.clinicId, clinicId), eq(files.id, fileId)))
+        .returning();
+
+      const row = updated ?? existing;
+
+      await this.auditService.writeInTx(tx, {
+        clinicId,
+        userId: actorUserId,
+        entity: 'file',
+        entityId: fileId,
+        action: 'update',
+        after: {
+          toothCode: row.toothCode,
+          scanType: row.scanType,
+          capturedDate: row.capturedDate,
+        },
+        meta,
+      });
+
+      return {
+        id: row.id,
+        clinicId: row.clinicId,
+        patientId: row.patientId,
+        kind: row.kind,
+        filename: row.filename,
+        mime: row.mime,
+        size: row.size,
+        toothCode: row.toothCode,
+        scanType: row.scanType,
+        capturedDate: row.capturedDate,
+        notes: row.notes,
+        uploadedBy: row.uploadedBy,
+        uploadedByName: null,
+        createdAt: row.createdAt.toISOString(),
+      };
+    });
   }
 }

@@ -3,6 +3,7 @@ import type { AppointmentRecord, AppointmentType } from './appointments';
 import type { ConsentType } from './consents';
 import type { PatientFileRecord } from './files';
 import type { UpsertMedicalHistoryInput } from './medical-history';
+import type { PrescriptionRecord } from './prescriptions';
 import type { PaymentMethod } from './billing';
 import type { TreatmentPlanRecord } from './treatment-plans';
 
@@ -311,6 +312,7 @@ export interface PortalSummaryDto {
     signedAt: string;
   }>;
   sharedFiles: PatientFileRecord[];
+  prescriptions: PrescriptionRecord[];
   medicalHistory: {
     allergies: string[];
     conditions: string[];

@@ -207,3 +207,16 @@ Base URL (via reverse proxy): `/api/v1` (or direct in dev: `http://localhost:400
 | `POST` | `/v1/portal/consents` | `PortalAuthGuard` | Sign informed consent with drawn signature |
 | `POST` | `/v1/portal/messages` | `PortalAuthGuard` | Send inbound two-way message to Clinic Inbox |
 | `GET` | `/v1/portal/files/:fileId/content` | `PortalAuthGuard` | Stream clinic-shared image/X-ray/document |
+
+---
+
+## Prescriptions & Enhanced Imaging (Phase 9)
+
+| Method | Path | Auth / Permission | Description |
+|---|---|---|---|
+| `GET` | `/v1/prescriptions/templates` | `clinical_notes:read` | List dental medication catalog & regimen templates |
+| `GET` | `/v1/patients/:patientId/prescriptions` | `clinical_notes:read` | List patient prescriptions with allergy warnings |
+| `POST` | `/v1/patients/:patientId/prescriptions` | `clinical_notes:write` | Issue sequential `RX-xxxx` prescription with automatic patient allergy cross-checking |
+| `DELETE` | `/v1/prescriptions/:id` | `clinical_notes:write` | Soft-delete prescription with audit trail |
+| `POST` | `/v1/files/upload` | `patients:write` | Upload file/radiograph with optional `toothCode`, `scanType` (`iopa`, `opg`, `bitewing`, `cbct`, `intraoral_photo`, `document`), and `capturedDate` |
+| `PATCH` | `/v1/files/:id` | `patients:write` | Update `toothCode`, `scanType`, `capturedDate`, or `notes` tags on an uploaded image/document |

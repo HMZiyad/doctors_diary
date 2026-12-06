@@ -40,6 +40,7 @@ import { BillingService } from '../billing/billing.service';
 import { CommunicationsService } from '../communications/communications.service';
 import { FilesService } from '../files/files.service';
 import { PatientsService } from '../patients/patients.service';
+import { PrescriptionsService } from '../prescriptions/prescriptions.service';
 import { TreatmentPlansService } from '../treatment-plans/treatment-plans.service';
 import { VisitsService } from '../visits/visits.service';
 
@@ -60,6 +61,7 @@ export class PortalService {
     private readonly patientsService: PatientsService,
     private readonly filesService: FilesService,
     private readonly communicationsService: CommunicationsService,
+    private readonly prescriptionsService: PrescriptionsService,
   ) {}
 
   private async resolvePatientForPortalLogin(clinicSlug: string, identifier: string) {
@@ -273,7 +275,7 @@ export class PortalService {
   }
 
   async getSummary(portal: PortalAuthContext): Promise<PortalSummaryDto> {
-    const [appts, invoices, plans, visits, consents, allFiles, medHistory, messages, meta] =
+    const [appts, invoices, plans, visits, consents, allFiles, medHistory, messages, rxList, meta] =
       await Promise.all([
         this.appointmentsService.listAppointments(portal.clinicId, {
           patientId: portal.patientId,
@@ -288,6 +290,7 @@ export class PortalService {
           patientId: portal.patientId,
           limit: 50,
         }),
+        this.prescriptionsService.listPatientPrescriptions(portal.clinicId, portal.patientId),
         this.dbService.withClinic(portal.clinicId, async (tx) => {
           const [clinic] = await tx
             .select({
@@ -395,6 +398,7 @@ export class PortalService {
       sharedFiles: allFiles.filter(
         (f) => f.kind === 'xray' || f.kind === 'photo' || f.kind === 'doc',
       ),
+      prescriptions: rxList,
       medicalHistory: medHistory
         ? {
             allergies: medHistory.allergies,

@@ -5,6 +5,7 @@ import { BillingModule } from '../billing/billing.module';
 import { CommunicationsModule } from '../communications/communications.module';
 import { FilesModule } from '../files/files.module';
 import { PatientsModule } from '../patients/patients.module';
+import { PrescriptionsModule } from '../prescriptions/prescriptions.module';
 import { TreatmentPlansModule } from '../treatment-plans/treatment-plans.module';
 import { VisitsModule } from '../visits/visits.module';
 import { PortalAuthGuard } from './portal-auth.guard';
@@ -18,6 +19,7 @@ import { PortalService } from './portal.service';
     CommunicationsModule,
     FilesModule,
     PatientsModule,
+    PrescriptionsModule,
     TreatmentPlansModule,
     VisitsModule,
   ],

@@ -24,6 +24,7 @@ import {
   messageTemplates,
   patients,
   payments,
+  prescriptions,
   proceduresCatalog,
   recallRules,
   stockMovements,
@@ -1111,6 +1112,42 @@ async function seed(): Promise<void> {
             ]
           : []),
       ]);
+    }
+
+    // Seed Phase 9 demo prescription idempotently
+    const existingRx = await db
+      .select({ id: prescriptions.id })
+      .from(prescriptions)
+      .where(eq(prescriptions.clinicId, clinicId))
+      .limit(1);
+
+    if (existingRx.length === 0 && ayesha) {
+      await db.insert(prescriptions).values({
+        clinicId,
+        patientId: ayesha.id,
+        dentistId: dentist?.id ?? ownerForOps?.id ?? null,
+        rxNumber: 'RX-1001',
+        diagnosis: 'Acute pulpitis on tooth 46 (Penicillin-free regimen)',
+        items: [
+          {
+            drugName: 'Azithromycin 500mg Tablet',
+            dosage: '500 mg (1 tablet)',
+            frequency: 'Once daily (OD)',
+            duration: '3 days',
+            instructions: 'Safe macrolide alternative for penicillin allergy.',
+          },
+          {
+            drugName: 'Paracetamol (Acetaminophen) 500mg Tablet',
+            dosage: '500 mg (1 tablet)',
+            frequency: 'Every 6–8 hours as needed',
+            duration: '3 days',
+            instructions: 'Take after meals for discomfort.',
+          },
+        ],
+        allergyWarnings: [],
+        notes: 'Avoid penicillin-class antibiotics due to documented penicillin allergy.',
+        createdBy: dentist?.id ?? ownerForOps?.id ?? null,
+      });
     }
   } finally {
     await pool.end();

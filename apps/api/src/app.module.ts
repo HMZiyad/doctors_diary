@@ -18,6 +18,7 @@ import { HealthModule } from './modules/health/health.module';
 import { OperationsModule } from './modules/operations/operations.module';
 import { PatientsModule } from './modules/patients/patients.module';
 import { PortalModule } from './modules/portal/portal.module';
+import { PrescriptionsModule } from './modules/prescriptions/prescriptions.module';
 import { ProceduresModule } from './modules/procedures/procedures.module';
 import { ReportsModule } from './modules/reports/reports.module';
 import { StorageModule } from './modules/storage/storage.module';
@@ -80,6 +81,7 @@ import { VisitsModule } from './modules/visits/visits.module';
     ReportsModule,
     CommunicationsModule,
     PortalModule,
+    PrescriptionsModule,
   ],
   providers: [
     {
