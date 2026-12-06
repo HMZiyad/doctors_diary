@@ -9,6 +9,7 @@ import type {
   AuthSuccessResponse,
   AuthUser,
   BillingSummaryStats,
+  CampaignDispatchResponse,
   ChangePasswordInput,
   ChartEntryRecord,
   ChartQueryInput,
@@ -16,6 +17,8 @@ import type {
   ClinicProfile,
   ClinicalReportDto,
   CloseCashRegisterInput,
+  CommunicationLogQueryInput,
+  CommunicationLogRecord,
   ConsentRecord,
   CreateAppointmentInput,
   CreateChartEntryInput,
@@ -27,8 +30,10 @@ import type {
   CreateInvoiceInput,
   CreateLabCaseInput,
   CreateMaintenanceLogInput,
+  CreateMessageTemplateInput,
   CreatePatientInput,
   CreateProcedureInput,
+  CreateRecallRuleInput,
   CreateTreatmentPlanInput,
   CreateUserInput,
   CreateVisitAddendumInput,
@@ -59,6 +64,7 @@ import type {
   LoginResponse,
   MedicalHistoryRecord,
   MedicalHistoryRevision,
+  MessageTemplateRecord,
   OperationsAlertsSummary,
   PatientChartResponse,
   PatientDetail,
@@ -67,16 +73,32 @@ import type {
   PatientQueryInput,
   PaymentRecord,
   Permission,
+  PortalApprovePlanInput,
+  PortalBookAppointmentInput,
+  PortalCancelAppointmentInput,
+  PortalIntakeInput,
+  PortalRequestOtpInput,
+  PortalRequestOtpResponse,
+  PortalSendMessageInput,
+  PortalSignConsentInput,
+  PortalSummaryDto,
+  PortalVerifyOtpInput,
+  PortalVerifyOtpResponse,
   PractitionerSummary,
   ProcedureCatalogItem,
   ProcedureQueryInput,
+  RecallRuleRecord,
   RecordPaymentInput,
   RecordStockMovementInput,
   RegisterClinicInput,
+  ReminderRunResponse,
   ReportExportQueryInput,
   ReportsFilterInput,
   ResetPasswordInput,
   ReversePaymentInput,
+  RunAppointmentRemindersInput,
+  SendCampaignInput,
+  SendPatientMessageInput,
   StockMovementRecord,
   SuggestedPlanItem,
   TeamMember,
@@ -90,8 +112,10 @@ import type {
   UpdateInventoryItemInput,
   UpdateInvoiceInput,
   UpdateLabCaseInput,
+  UpdateMessageTemplateInput,
   UpdatePatientInput,
   UpdateProcedureInput,
+  UpdateRecallRuleInput,
   UpdateTreatmentPlanInput,
   UpdateUserInput,
   UpdateVisitInput,
@@ -802,6 +826,162 @@ export const reportsApi = {
     } finally {
       URL.revokeObjectURL(url);
     }
+  },
+};
+
+export const communicationsApi = {
+  listTemplates: () => apiRequest<MessageTemplateRecord[]>('/v1/communications/templates'),
+  createTemplate: (input: CreateMessageTemplateInput) =>
+    apiRequest<MessageTemplateRecord>('/v1/communications/templates', {
+      method: 'POST',
+      body: input,
+    }),
+  updateTemplate: (id: string, input: UpdateMessageTemplateInput) =>
+    apiRequest<MessageTemplateRecord>(`/v1/communications/templates/${id}`, {
+      method: 'PATCH',
+      body: input,
+    }),
+  deleteTemplate: async (id: string): Promise<void> => {
+    await apiRequest<unknown>(`/v1/communications/templates/${id}`, { method: 'DELETE' });
+  },
+  listLogs: (query: Partial<CommunicationLogQueryInput> = {}) => {
+    const params = new URLSearchParams();
+    if (query.patientId) params.set('patientId', query.patientId);
+    if (query.channel) params.set('channel', query.channel);
+    if (query.category) params.set('category', query.category);
+    if (query.limit !== undefined) params.set('limit', String(query.limit));
+    const qs = params.toString();
+    return apiRequest<CommunicationLogRecord[]>(`/v1/communications/logs${qs ? `?${qs}` : ''}`);
+  },
+  sendMessage: (input: SendPatientMessageInput) =>
+    apiRequest<CommunicationLogRecord>('/v1/communications/send', {
+      method: 'POST',
+      body: input,
+    }),
+  runReminders: (input: Partial<RunAppointmentRemindersInput> = {}) =>
+    apiRequest<ReminderRunResponse>('/v1/communications/reminders/run', {
+      method: 'POST',
+      body: input,
+    }),
+  sendCampaign: (input: SendCampaignInput) =>
+    apiRequest<CampaignDispatchResponse>('/v1/communications/campaigns', {
+      method: 'POST',
+      body: input,
+    }),
+  listRecalls: () => apiRequest<RecallRuleRecord[]>('/v1/communications/recalls'),
+  createRecall: (input: CreateRecallRuleInput) =>
+    apiRequest<RecallRuleRecord>('/v1/communications/recalls', {
+      method: 'POST',
+      body: input,
+    }),
+  updateRecall: (id: string, input: UpdateRecallRuleInput) =>
+    apiRequest<RecallRuleRecord>(`/v1/communications/recalls/${id}`, {
+      method: 'PATCH',
+      body: input,
+    }),
+};
+
+const PORTAL_TOKEN_KEY = 'dental_crm_portal_token';
+
+export function getPortalToken(): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    return window.localStorage.getItem(PORTAL_TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function setPortalToken(token: string | null): void {
+  if (typeof window === 'undefined') return;
+  try {
+    if (token) window.localStorage.setItem(PORTAL_TOKEN_KEY, token);
+    else window.localStorage.removeItem(PORTAL_TOKEN_KEY);
+  } catch {
+    // ignore storage errors
+  }
+}
+
+async function portalRequest<T>(
+  path: string,
+  options: { method?: 'GET' | 'POST'; body?: unknown } = {},
+): Promise<T> {
+  const token = getPortalToken();
+  const headers: Record<string, string> = {};
+  if (options.body !== undefined) headers['Content-Type'] = 'application/json';
+  if (token) headers['Authorization'] = `Bearer ${token}`;
+
+  const res = await fetch(`${getApiBaseUrl()}${path}`, {
+    method: options.method ?? 'GET',
+    headers,
+    body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+  });
+
+  if (!res.ok) {
+    throw await parseErrorResponse(res);
+  }
+  if (res.status === 204) return undefined as T;
+  return (await res.json()) as T;
+}
+
+export const portalApi = {
+  requestOtp: (input: PortalRequestOtpInput) =>
+    portalRequest<PortalRequestOtpResponse>('/v1/portal/auth/request-otp', {
+      method: 'POST',
+      body: input,
+    }),
+  verifyOtp: (input: PortalVerifyOtpInput) =>
+    portalRequest<PortalVerifyOtpResponse>('/v1/portal/auth/verify-otp', {
+      method: 'POST',
+      body: input,
+    }),
+  logout: async (): Promise<void> => {
+    await portalRequest<unknown>('/v1/portal/auth/logout', { method: 'POST' });
+  },
+  getSummary: () => portalRequest<PortalSummaryDto>('/v1/portal/me'),
+  bookAppointment: (input: PortalBookAppointmentInput) =>
+    portalRequest<{ appointment: AppointmentRecord }>('/v1/portal/appointments/request', {
+      method: 'POST',
+      body: input,
+    }),
+  confirmAppointment: (id: string) =>
+    portalRequest<AppointmentRecord>(`/v1/portal/appointments/${id}/confirm`, {
+      method: 'POST',
+    }),
+  cancelAppointment: (id: string, input: PortalCancelAppointmentInput) =>
+    portalRequest<AppointmentRecord>(`/v1/portal/appointments/${id}/cancel`, {
+      method: 'POST',
+      body: input,
+    }),
+  approvePlan: (id: string, input: PortalApprovePlanInput) =>
+    portalRequest<TreatmentPlanRecord>(`/v1/portal/treatment-plans/${id}/approve`, {
+      method: 'POST',
+      body: input,
+    }),
+  signConsent: (input: PortalSignConsentInput) =>
+    portalRequest<ConsentRecord>('/v1/portal/consents', {
+      method: 'POST',
+      body: input,
+    }),
+  submitIntake: (input: PortalIntakeInput) =>
+    portalRequest<MedicalHistoryRecord>('/v1/portal/intake', {
+      method: 'POST',
+      body: input,
+    }),
+  sendMessage: (input: PortalSendMessageInput) =>
+    portalRequest<CommunicationLogRecord>('/v1/portal/messages', {
+      method: 'POST',
+      body: input,
+    }),
+  fetchSharedFileBlobUrl: async (fileId: string): Promise<string> => {
+    const token = getPortalToken();
+    const res = await fetch(`${getApiBaseUrl()}/v1/portal/files/${fileId}/content`, {
+      method: 'GET',
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+    if (!res.ok) throw await parseErrorResponse(res);
+    const blob = await res.blob();
+    return URL.createObjectURL(blob);
   },
 };
 

@@ -8,6 +8,12 @@ export interface AuthContext {
   sessionId: string;
 }
 
+export interface PortalAuthContext {
+  patientId: string;
+  clinicId: string;
+  sessionId: string;
+}
+
 export interface RequestMetadata {
   ip: string | null;
   userAgent: string | null;

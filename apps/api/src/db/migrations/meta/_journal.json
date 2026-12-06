@@ -50,6 +50,13 @@
       "when": 1733460000000,
       "tag": "0006_phase6_operations",
       "breakpoints": false
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1733550000000,
+      "tag": "0007_phase8_reminders_recall_portal",
+      "breakpoints": false
     }
   ]
 }

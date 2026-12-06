@@ -163,7 +163,7 @@ export class AppointmentsService {
 
   async createAppointment(
     clinicId: string,
-    actorUserId: string,
+    actorUserId: string | null,
     input: CreateAppointmentInput,
     meta: RequestMetadata,
   ): Promise<{ appointment: AppointmentRecord; items: AppointmentRecord[] }> {
@@ -419,7 +419,7 @@ export class AppointmentsService {
 
   async transitionStatus(
     clinicId: string,
-    actorUserId: string,
+    actorUserId: string | null,
     id: string,
     input: TransitionAppointmentStatusInput,
     meta: RequestMetadata,

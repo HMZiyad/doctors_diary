@@ -444,7 +444,7 @@ export class PatientsService {
 
   async upsertMedicalHistory(
     clinicId: string,
-    actorUserId: string,
+    actorUserId: string | null,
     patientId: string,
     input: UpsertMedicalHistoryInput,
     meta: RequestMetadata,
@@ -531,11 +531,15 @@ export class PatientsService {
         meta,
       });
 
-      const [actor] = await tx
-        .select({ name: users.name })
-        .from(users)
-        .where(eq(users.id, actorUserId))
-        .limit(1);
+      const actor = actorUserId
+        ? (
+            await tx
+              .select({ name: users.name })
+              .from(users)
+              .where(eq(users.id, actorUserId))
+              .limit(1)
+          )[0]
+        : null;
 
       return mapMedicalHistory(saved, actor?.name ?? null);
     });
@@ -608,7 +612,7 @@ export class PatientsService {
 
   async createConsent(
     clinicId: string,
-    actorUserId: string,
+    actorUserId: string | null,
     patientId: string,
     input: CreateConsentInput,
     meta: RequestMetadata,
@@ -678,11 +682,15 @@ export class PatientsService {
         meta,
       });
 
-      const [actor] = await tx
-        .select({ name: users.name })
-        .from(users)
-        .where(eq(users.id, actorUserId))
-        .limit(1);
+      const actor = actorUserId
+        ? (
+            await tx
+              .select({ name: users.name })
+              .from(users)
+              .where(eq(users.id, actorUserId))
+              .limit(1)
+          )[0]
+        : null;
 
       return {
         id: created.id,

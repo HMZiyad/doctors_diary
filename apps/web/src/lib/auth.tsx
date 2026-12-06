@@ -10,7 +10,13 @@ import {
 import { usePathname, useRouter } from 'next/navigation';
 import { authApi, refreshAuthSession, registerAuthSyncHandler, setAccessToken } from './api';
 
-export const PUBLIC_AUTH_PATHS = ['/login', '/register', '/forgot-password', '/reset-password'];
+export const PUBLIC_AUTH_PATHS = [
+  '/login',
+  '/register',
+  '/forgot-password',
+  '/reset-password',
+  '/portal',
+];
 
 export function isPublicAuthPath(pathname: string): boolean {
   return PUBLIC_AUTH_PATHS.some(

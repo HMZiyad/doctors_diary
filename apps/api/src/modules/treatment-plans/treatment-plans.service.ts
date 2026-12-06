@@ -373,7 +373,7 @@ export class TreatmentPlansService {
 
   async acceptPlan(
     clinicId: string,
-    actorUserId: string,
+    actorUserId: string | null,
     planId: string,
     input: AcceptTreatmentPlanInput,
     meta: RequestMetadata,

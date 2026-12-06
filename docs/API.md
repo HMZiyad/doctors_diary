@@ -182,3 +182,28 @@ Base URL (via reverse proxy): `/api/v1` (or direct in dev: `http://localhost:400
 | `GET` | `/v1/reports/financial` | `reports:financial` | Cash-flow time series, billed vs collected, net profit, dentist & procedure production, payment mix, expense breakdown, and 30/60/90+ receivables aging |
 | `GET` | `/v1/reports/clinical` | `reports:clinical` | New patients & referral sources, chair utilization, treatment plan acceptance, appointment outcomes, and common procedures |
 | `GET` | `/v1/reports/export` | `reports:export` | Audit-logged RFC 4180 CSV download (`dataset=revenue\|expenses\|receivables\|procedures\|dentists`) |
+
+---
+
+## Communications, Reminders, Recall & Patient Portal (Phase 8)
+
+| Method | Path | Auth / Permission | Description |
+|---|---|---|---|
+| `GET` | `/v1/communications/templates` | `patients:read` | List clinic SMS/WhatsApp/Email message templates |
+| `POST/PATCH/DELETE` | `/v1/communications/templates` | `clinic:manage` | Create, update, or remove reusable message templates |
+| `GET` | `/v1/communications/logs` | `patients:read` | Two-way inbox & outbound message log (`patientId`, `channel`, `category`) |
+| `POST` | `/v1/communications/send` | `patients:write` | Dispatch SMS/WhatsApp/Email message (email via SMTP/Mailpit) and log to inbox |
+| `POST` | `/v1/communications/reminders/run` | `appointments:write` | Send deduplicated appointment reminders for upcoming bookings and enqueue BullMQ job |
+| `POST` | `/v1/communications/campaigns` | `patients:write` | Send segmented campaign (`all_opted_in`, `overdue_recall`, `unaccepted_plans`, `birthdays_this_month`) respecting opt-out |
+| `GET/POST/PATCH` | `/v1/communications/recalls` | `patients:read` / `patients:write` | Track hygiene/checkup recall queue with overdue prioritization |
+| `POST` | `/v1/portal/auth/request-otp` | Public (`@Public()`) | Request 6-digit phone/email OTP for Patient Portal login |
+| `POST` | `/v1/portal/auth/verify-otp` | Public (`@Public()`) | Verify OTP and issue patient-scoped `typ: 'portal'` JWT & session |
+| `POST` | `/v1/portal/auth/logout` | `PortalAuthGuard` | Revoke active Patient Portal session |
+| `GET` | `/v1/portal/me` | `PortalAuthGuard` | Portal Home summary (next visit, invoices/balances, plans, aftercare, consents, shared files, inbox) |
+| `POST` | `/v1/portal/appointments/request` | `PortalAuthGuard` | Book new appointment directly from Patient Portal |
+| `POST` | `/v1/portal/appointments/:id/confirm\|cancel` | `PortalAuthGuard` | Confirm or cancel patient's own upcoming appointment |
+| `POST` | `/v1/portal/treatment-plans/:id/approve` | `PortalAuthGuard` | Digitally sign and approve presented treatment plan |
+| `POST` | `/v1/portal/intake` | `PortalAuthGuard` | Submit pre-visit medical history & allergies |
+| `POST` | `/v1/portal/consents` | `PortalAuthGuard` | Sign informed consent with drawn signature |
+| `POST` | `/v1/portal/messages` | `PortalAuthGuard` | Send inbound two-way message to Clinic Inbox |
+| `GET` | `/v1/portal/files/:fileId/content` | `PortalAuthGuard` | Stream clinic-shared image/X-ray/document |

@@ -4,6 +4,7 @@ export * from './auth';
 export * from './billing';
 export * from './chart';
 export * from './clinic';
+export * from './communications';
 export * from './consents';
 export * from './errors';
 export * from './files';

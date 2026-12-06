@@ -43,6 +43,7 @@ export const patients = pgTable(
     referralSource: varchar('referral_source', { length: 40 }).$type<ReferralSource | null>(),
     tags: jsonb('tags').$type<string[]>().notNull().default([]),
     notes: text('notes'),
+    marketingOptIn: boolean('marketing_opt_in').notNull().default(true),
     photoFileId: uuid('photo_file_id'),
     deletedAt: timestamp('deleted_at', { withTimezone: true }),
     createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),

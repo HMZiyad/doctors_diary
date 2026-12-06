@@ -14,6 +14,7 @@ import {
   Home,
   LogOut,
   Menu,
+  MessageSquare,
   Moon,
   MoreHorizontal,
   Plus,
@@ -66,6 +67,13 @@ const NAV_ITEMS: readonly NavItem[] = [
     shortLabel: 'Clinic',
     icon: Building2,
     requiredAnyPermissions: ['inventory:read', 'expenses:read'],
+  },
+  {
+    href: '/messages',
+    label: 'Messages',
+    shortLabel: 'Messages',
+    icon: MessageSquare,
+    requiredAnyPermissions: ['patients:read', 'appointments:read'],
   },
   {
     href: '/reports',

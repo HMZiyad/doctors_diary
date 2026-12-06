@@ -9,6 +9,7 @@ import {
   appointments,
   chartEntries,
   clinics,
+  communicationLogs,
   equipment,
   equipmentMaintenanceLogs,
   expenses,
@@ -20,9 +21,11 @@ import {
   labCases,
   medicalHistory,
   medicalHistoryRevisions,
+  messageTemplates,
   patients,
   payments,
   proceduresCatalog,
+  recallRules,
   stockMovements,
   treatmentPlanItems,
   treatmentPlans,
@@ -992,6 +995,118 @@ async function seed(): Promise<void> {
                 dueDate: sentYmd,
                 receivedDate: sentYmd,
                 createdBy: ownerForOps?.id ?? null,
+              },
+            ]
+          : []),
+      ]);
+    }
+
+    // Seed Phase 8 templates, recall rules & communication logs idempotently
+    const existingTemplates = await db
+      .select({ id: messageTemplates.id })
+      .from(messageTemplates)
+      .where(eq(messageTemplates.clinicId, clinicId))
+      .limit(1);
+
+    if (existingTemplates.length === 0) {
+      await db.insert(messageTemplates).values([
+        {
+          clinicId,
+          name: '24h Appointment Reminder',
+          channel: 'sms',
+          category: 'appointment_reminder',
+          body: 'Hi {{patientName}}, reminder from {{clinicName}} for your dental visit tomorrow. Reply or use the Patient Portal to confirm or reschedule.',
+        },
+        {
+          clinicId,
+          name: '6-Month Hygiene Recall',
+          channel: 'email',
+          category: 'recall',
+          subject: 'Time for your 6-month dental checkup at {{clinicName}}',
+          body: 'Hello {{patientName}}, it has been 6 months since your last cleaning. Book your hygiene visit easily via our Patient Portal.',
+        },
+        {
+          clinicId,
+          name: 'Installment / Balance Reminder',
+          channel: 'whatsapp',
+          category: 'payment_due',
+          body: 'Hello {{patientName}}, this is a friendly reminder from {{clinicName}} regarding your upcoming balance/installment due date.',
+        },
+      ]);
+    }
+
+    const existingRecalls = await db
+      .select({ id: recallRules.id })
+      .from(recallRules)
+      .where(eq(recallRules.clinicId, clinicId))
+      .limit(1);
+
+    if (existingRecalls.length === 0 && ayesha) {
+      const overdueDate = new Date();
+      overdueDate.setDate(overdueDate.getDate() - 10);
+      const upcomingDate = new Date();
+      upcomingDate.setDate(upcomingDate.getDate() + 14);
+
+      await db.insert(recallRules).values([
+        {
+          clinicId,
+          patientId: ayesha.id,
+          title: '6-Month Hygiene & Scaling',
+          intervalMonths: 6,
+          dueDate: overdueDate.toISOString().slice(0, 10),
+          status: 'pending',
+          notes: 'Overdue routine cleaning recall.',
+          createdBy: ownerForOps?.id ?? null,
+        },
+        ...(sadia
+          ? [
+              {
+                clinicId,
+                patientId: sadia.id,
+                title: 'Orthodontic Retainer Check',
+                intervalMonths: 3,
+                dueDate: upcomingDate.toISOString().slice(0, 10),
+                status: 'reminded' as const,
+                lastRemindedAt: new Date(),
+                notes: 'Reminder sent via portal.',
+                createdBy: ownerForOps?.id ?? null,
+              },
+            ]
+          : []),
+      ]);
+    }
+
+    const existingComms = await db
+      .select({ id: communicationLogs.id })
+      .from(communicationLogs)
+      .where(eq(communicationLogs.clinicId, clinicId))
+      .limit(1);
+
+    if (existingComms.length === 0 && ayesha) {
+      await db.insert(communicationLogs).values([
+        {
+          clinicId,
+          patientId: ayesha.id,
+          channel: 'sms',
+          direction: 'outbound',
+          category: 'appointment_reminder',
+          recipient: '+8801711000001',
+          body: 'Hi Aysha Khan, reminder for your appointment at SmileCare Dental Clinic.',
+          status: 'sent',
+          sentByUserId: ownerForOps?.id ?? null,
+        },
+        ...(sadia
+          ? [
+              {
+                clinicId,
+                patientId: sadia.id,
+                channel: 'email' as const,
+                direction: 'inbound' as const,
+                category: 'portal_reply' as const,
+                recipient: 'sadia@example.com',
+                subject: 'Question before visit',
+                body: 'Can I arrive 10 minutes early to complete my consent form?',
+                status: 'delivered' as const,
               },
             ]
           : []),

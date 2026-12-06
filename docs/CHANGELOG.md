@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.9.0] - Phase 8: Reminders, Recall, Communications & Patient Portal
+- Added shared Phase 8 Zod contracts and DTOs (`packages/shared/src/communications.ts`) for message templates, communication inbox/logs, recall rules, campaigns, and Patient Portal OTP auth & self-service actions.
+- Added `message_templates`, `communication_logs`, `recall_rules`, `patient_portal_otps`, `patient_portal_sessions`, and `patients.marketing_opt_in` with Row-Level Security (`0007_phase8_reminders_recall_portal.sql`) and Phase 8 demo seed data.
+- Implemented NestJS `CommunicationsModule` (templates, automated deduplicated appointment reminders, recall queue, opt-in-aware segmented campaigns, SMTP/Mailpit email delivery, and BullMQ `communications-reminders` worker queue) and `PortalModule` (`@Public()` OTP auth + isolated `PortalAuthGuard` + self-service booking, confirm/cancel, plan approval, pre-visit intake, digital consent, shared files, and two-way clinic messaging).
+- Built `/messages` CRM workspace (`Recall Queue`, `Reminders & Campaigns`, `Two-Way Inbox`, `Templates`) and standalone mobile-first `/portal` Patient Portal (OTP login, personalized home, step-by-step intake & signature consent wizard, plan approval, and clinic chat).
+
 ## [0.8.0] - Phase 7: Dashboard Analytics & Reports
 - Added shared Phase 7 Zod report filter/export contracts and typed DTOs (`packages/shared/src/reports.ts`) for financial cash flow, receivables aging, clinical utilization, dashboard snapshots, and clinic notifications.
 - Implemented NestJS `ReportsModule` (`GET /v1/reports/financial`, `GET /v1/reports/clinical`, `GET /v1/reports/dashboard`, `GET /v1/reports/notifications`, and audit-logged CSV export `GET /v1/reports/export`) with strict RBAC (`reports:financial`, `reports:clinical`, `reports:export`) and PostgreSQL Row-Level Security isolation.

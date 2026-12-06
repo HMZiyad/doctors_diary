@@ -157,7 +157,7 @@ export class FilesService {
     input: {
       clinicId: string;
       patientId: string;
-      actorUserId: string;
+      actorUserId: string | null;
       filename: string;
       mime: string;
       buffer: Buffer;
@@ -233,7 +233,7 @@ export class FilesService {
 
   async getFileContent(
     clinicId: string,
-    actorUserId: string,
+    actorUserId: string | null,
     fileId: string,
     meta: RequestMetadata,
   ): Promise<{ filename: string; mime: string; size: number; object: StoredObjectResult }> {
@@ -309,7 +309,7 @@ export class FilesService {
     params: {
       clinicId: string;
       patientId: string | null;
-      actorUserId: string;
+      actorUserId: string | null;
       kind: FileKind;
       storageKey: string;
       filename: string;

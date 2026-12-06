@@ -18,11 +18,22 @@ async function bootstrapWorker(): Promise<void> {
     maxRetriesPerRequest: null,
   });
 
-  // Base queue worker; domain processors (reminders, reports, exports) are added in later phases.
   const worker = new Worker(
     'system-maintenance',
     async (job) => {
       logger.info({ jobId: job.id, name: job.name }, 'Processed maintenance job');
+      return { ok: true };
+    },
+    { connection },
+  );
+
+  const reminderWorker = new Worker(
+    'communications-reminders',
+    async (job) => {
+      logger.info(
+        { jobId: job.id, name: job.name, data: job.data },
+        'Processed communications reminder job',
+      );
       return { ok: true };
     },
     { connection },
@@ -33,12 +44,16 @@ async function bootstrapWorker(): Promise<void> {
   });
 
   worker.on('failed', (job, err) => {
-    logger.error({ jobId: job?.id, err: err.message }, 'BullMQ job failed');
+    logger.error({ jobId: job?.id, err: err.message }, 'BullMQ maintenance job failed');
+  });
+
+  reminderWorker.on('failed', (job, err) => {
+    logger.error({ jobId: job?.id, err: err.message }, 'BullMQ reminder job failed');
   });
 
   const shutdown = async (signal: string) => {
     logger.info({ signal }, 'Shutting down worker gracefully');
-    await worker.close();
+    await Promise.all([worker.close(), reminderWorker.close()]);
     await connection.quit();
     process.exit(0);
   };

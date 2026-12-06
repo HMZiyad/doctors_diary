@@ -24,6 +24,13 @@ export interface TwoFactorChallengePayload {
   typ: '2fa_challenge';
 }
 
+export interface PortalTokenPayload {
+  sub: string;
+  clinicId: string;
+  sessionId: string;
+  typ: 'portal';
+}
+
 export function parseTtlToMs(ttl: string): number {
   const match = /^(\d+)([smhd])$/i.exec(ttl.trim());
   if (!match) {
@@ -116,4 +123,27 @@ export function verifyTwoFactorChallengeToken(
     throw new Error('Invalid 2FA challenge token');
   }
   return decoded as TwoFactorChallengePayload;
+}
+
+export function signPortalToken(
+  payload: Omit<PortalTokenPayload, 'typ'>,
+  secret: string,
+  expiresIn = '7d',
+): string {
+  return jwt.sign({ ...payload, typ: 'portal' }, secret, {
+    expiresIn: expiresIn as SignOptions['expiresIn'],
+  });
+}
+
+export function verifyPortalToken(token: string, secret: string): PortalTokenPayload {
+  const decoded = jwt.verify(token, secret) as Partial<PortalTokenPayload>;
+  if (
+    decoded.typ !== 'portal' ||
+    typeof decoded.sub !== 'string' ||
+    typeof decoded.clinicId !== 'string' ||
+    typeof decoded.sessionId !== 'string'
+  ) {
+    throw new Error('Invalid portal token claims');
+  }
+  return decoded as PortalTokenPayload;
 }

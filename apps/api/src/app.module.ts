@@ -12,10 +12,12 @@ import { AuthModule } from './modules/auth/auth.module';
 import { BillingModule } from './modules/billing/billing.module';
 import { ChartModule } from './modules/chart/chart.module';
 import { ClinicsModule } from './modules/clinics/clinics.module';
+import { CommunicationsModule } from './modules/communications/communications.module';
 import { FilesModule } from './modules/files/files.module';
 import { HealthModule } from './modules/health/health.module';
 import { OperationsModule } from './modules/operations/operations.module';
 import { PatientsModule } from './modules/patients/patients.module';
+import { PortalModule } from './modules/portal/portal.module';
 import { ProceduresModule } from './modules/procedures/procedures.module';
 import { ReportsModule } from './modules/reports/reports.module';
 import { StorageModule } from './modules/storage/storage.module';
@@ -76,6 +78,8 @@ import { VisitsModule } from './modules/visits/visits.module';
     BillingModule,
     OperationsModule,
     ReportsModule,
+    CommunicationsModule,
+    PortalModule,
   ],
   providers: [
     {

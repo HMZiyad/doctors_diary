@@ -111,9 +111,9 @@ export default function HomePage() {
         </div>
       </div>
 
-      <AlertBanner tone="info" title="Phase 7: Dashboard Analytics & Reports active">
-        Live financial P&amp;L, receivables aging, dentist production, chair utilization, clinical
-        analytics, header alerts, and CSV / printable PDF exports are ready.
+      <AlertBanner tone="info" title="Phase 8: Reminders, Recall & Patient Portal active">
+        Automated appointment reminders, hygiene recall queues, segmented opt-in campaigns, two-way
+        clinic inbox, and mobile-first OTP Patient Portal are live.
       </AlertBanner>
 
       {healthQuery.isPending ? (

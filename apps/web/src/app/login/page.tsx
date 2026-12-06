@@ -257,6 +257,15 @@ function LoginFormContent() {
               Create your clinic
             </Link>
           </p>
+
+          <div className="border-t border-[var(--color-border)] pt-3 text-center">
+            <Link
+              href="/portal"
+              className="text-sm font-medium text-[var(--color-primary-dark)] dark:text-[var(--color-primary)] hover:underline"
+            >
+              Are you a patient? Open Patient Portal →
+            </Link>
+          </div>
         </form>
       </CardContent>
     </Card>
